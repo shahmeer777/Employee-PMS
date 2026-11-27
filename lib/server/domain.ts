@@ -33,7 +33,7 @@ const assert=(condition:unknown,message:string,status=400)=>{if(!condition)throw
 const denied=()=>{throw new Failure("You do not have permission for this action.",403);};
 const day=()=>new Date().toISOString();
 
-function team(data:Data,u:User) {
+export function team(data:Data,u:User) {
   const self=data.employees.find(e=>e.id===u.employeeId);
   return new Set(data.employees.filter(e=>e.id===u.employeeId || u.role===roles[2]&&e.departmentId===self?.departmentId || u.role===roles[3]&&e.managerId===u.employeeId).map(e=>e.id));
 }
@@ -196,7 +196,7 @@ function erase(data:Data,module:string,r:Row){
   }
   data[module]=data[module].filter(x=>x.id!==r.id);
 }
-export function mutate(data:Data,user:User,body:unknown):{ok:true;record:Row} {
+export function mutate(data:Data,user:User,body:unknown,finalizeReview?:(review:Row)=>void):{ok:true;record:Row} {
   assert(body&&typeof body==="object","Invalid request.");
   const {module,action,record}=body as {module:string;action:string;record:Record<string,unknown>};
   assert(modules.includes(module)&&module!=="audit","This module cannot be modified.",403);
@@ -228,6 +228,7 @@ export function mutate(data:Data,user:User,body:unknown):{ok:true;record:Row} {
     erase(data,module,row);
   } else {
     validate(data,module,row,old);
+    if(module==="reviews"&&row.status==="Finalized")finalizeReview?.(row);
     calculate(module,row);
     if(module==="reviews"&&row.status==="Finalized")assert(row.score!=null,"Complete every weighted component before finalizing.");
     if((module==="kpis"&&row.actual!=null&&(action==="create"||changed.includes("actual")))||(module==="okrs"&&row.completion!=null&&(action==="create"||changed.includes("keyResults")))){

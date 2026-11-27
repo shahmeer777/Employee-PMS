@@ -34,6 +34,13 @@ The local database is initialized on first access. SQLite persists records and s
 
 ## Verification
 
+### Present attendance and scoring from the HR account
+
+1. Sign in as Danish Ali. Open **Attendance**, choose November 2026 and select an employee to show the daily register and annual sick and casual leave balances. Each allowance starts at 10 days per calendar year. A half day counts as half a day worked.
+2. On **Overview**, open **Employee score explorer** and choose Mehwish Ali in November. Expand **How this estimate is calculated**. Work targets supply 90% of the combined KPI and attendance supplies 10%. For a typical monthly review the KPI supplies 50% of the overall score, goals 30%, and work habits 20%. The screen shows the weights attached to the selected review.
+3. Show a late arrival. Under this classroom policy, arrivals through 09:10 Karachi time receive full arrival credit. A late full day earns 0.90, a late half day 0.45, and an absence zero. Approved leave and missing records are omitted. Coverage shows how much of the register has been filled in.
+4. Explain the roles while staying signed in as HR. Employees can see their own attendance and submit their progress. Line managers see their team and review job results. Department heads review department ratings. HR maintains the register and signs off the monthly review. New monthly approvals keep the numbers used at approval, so later corrections do not rewrite past ratings.
+
 ### Office scorecard classroom walkthrough
 
 Open **Office scorecards** in the sidebar. The fictional employee records include recruitment, month-end close, and commercial desk examples. The dashboard action queue opens the relevant person and measure. For a read-only demonstration, inspect the Finance scorecard for **Saad Javed** in October and compare the manager recommendation, department rationale and final HR rating. For an open evidence dispute, inspect **Mahnoor Tariq** in November.

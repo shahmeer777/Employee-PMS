@@ -53,6 +53,7 @@ function ModulePage({module:section,data,user,refresh,search=''}:Props){
  return <span title={text}>{text.length>80?text.slice(0,78)+'…':text}</span>
  }
  return <section className="module-page"><header className="module-heading"><div><h1>{cfg.title}</h1><p>{cfg.description}</p></div><div className="module-title-actions">
+ {moduleKey==='kpis'&&<a className="module-btn" href="#attendance/punctuality">Attendance and punctuality</a>}
  {moduleKey==='employees'&&<button className="module-btn" disabled={busy||!rows.length} onClick={exportRows}><Download size={15}/>Export Excel</button>}
  {perms.create&&<button className="module-btn primary" onClick={()=>open('edit',moduleKey)}><Plus size={16}/>Add {cfg.single}</button>}
  </div></header>

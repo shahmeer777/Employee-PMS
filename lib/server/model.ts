@@ -1,7 +1,7 @@
 export type Result = {name:string;target:number;current:number};
 export type History = {date:string;value:number};
 export type OfficeItem = Record<string,string|number|boolean|null>;
-export type Value = string | number | boolean | null | Result[] | History[] | OfficeItem[];
+export type Value = string | number | boolean | null | Result[] | History[] | OfficeItem[] | OfficeItem;
 export type Row = { id:string; [field:string]:Value };
 export type Data = Record<string,Row[]>;
 export type User = {id:string;name:string;role:string;employeeId:string};

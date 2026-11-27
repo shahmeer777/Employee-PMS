@@ -22,6 +22,8 @@ jobs:
       - run: npm run typecheck
       - run: node --disable-warning=ExperimentalWarning --experimental-transform-types lib/server/qa.mjs
       - run: node --disable-warning=ExperimentalWarning --experimental-transform-types lib/server/office-qa.mjs
+      - run: node --experimental-transform-types lib/server/attendance-qa.mjs
+      - run: node --experimental-transform-types lib/server/performance-score-qa.mjs
       - run: npm run build
 
   release:

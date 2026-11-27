@@ -5,6 +5,7 @@ import { analytics, initialFilters, mean, percent, type AnalyticsProps } from ".
 import type { Data, Row, User } from "../lib/types";
 import "./analytics.css";
 import "./office-queue.css";
+import EmployeeScoreExplorer from "./EmployeeScoreExplorer";
 
 const trendKeys = { Performance:"performance", KPI:"kpi", OKR:"okr" } as const;
 const departmentKeys = { Performance:"performance", Headcount:"headcount", KPI:"kpi", OKR:"okr" } as const;
@@ -84,7 +85,7 @@ function OfficeActionQueue({ data, user, department, navigate }: AnalyticsProps 
   const current = Math.min(page, last);
   const shown = filtered.slice(current * size, (current + 1) * size);
   return <section className="db-card office-action-queue" aria-labelledby="office-action-title">
-    <div className="db-card-head"><div><h2 id="office-action-title">HR action queue</h2><p>Outstanding work across your current office scorecards</p></div>
+    <div className="db-card-head"><div><h2 id="office-action-title">HR action queue</h2><p>Open a task to see who needs to act and why.</p></div>
       <button className="db-link" onClick={() => navigate("office-cases")}>Office scorecards <ArrowRight size={14}/></button>
     </div>
     <div className="oq-tools"><label>Action type <select value={category} onChange={e => {setCategory(e.target.value);setPage(0);}}>
@@ -124,7 +125,7 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
     {label:"KPI achievement",value:percent(mean(kpis.map(k=>k.achievement))),sub:kpis.length+" assigned indicators",Icon:Target},
     {label:"Pending reviews",value:pending.length,sub:finalized.length+" completed evaluations",Icon:ClipboardCheck},
     {label:"Review completion",value:percent(reviews.length ? finalized.length / reviews.length * 100 : null),sub:finalized.length+" of "+reviews.length+" reviews finalized",Icon:ClipboardCheck},
-    {label:"On leave",value:employees.filter(e=>e.status==="On Leave").length,sub:employees.filter(e=>e.status==="Inactive").length+" inactive",Icon:CalendarDays},
+    {label:"On leave",value:employees.filter(e=>e.status==="On Leave").length,sub:"Employee profiles marked “On Leave”",Icon:CalendarDays},
   ];
   const responsibilities = [
     { role: "HR Department", work: "PMS design, policy and guidelines", destination: "settings" },
@@ -158,9 +159,8 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
       
       <div className="db-page-head">
         <div>
-          <div className="db-eyebrow">{year==="custom"?"Custom reporting period":year ? "FY "+year+" · Performance cycle":"All reporting periods"}</div>
           <h1>Performance overview</h1>
-          <p>Workforce performance, goals and review activity across the organization.</p>
+          <p>Check team results and follow up on scorecards.</p>
         </div>
         <div className="db-actions">
           <button className="db-btn" onClick={exportOverview}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export</button>
@@ -187,10 +187,12 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
 
       
       <section className="db-kpis" aria-label="Workforce metrics">
-        {cards.map(({label,value,sub,Icon})=><article className="db-kpi" key={label}><div className="db-kpi-label"><Icon/>{label}</div><div className="db-kpi-value"><strong>{String(value).replace("%","")}{String(value).includes("%")&&<em>%</em>}</strong>{label==="Total employees"&&employees.length>0&&<span className="db-delta db-up">{Math.round(active*100/employees.length)}% active</span>}{label==="Pending reviews"&&pending.length>0&&<span className="db-delta db-warn">In progress</span>}</div><small>{sub}</small>{label==="Review completion"&&<div className="db-meter"><i style={{width:reviews.length?(100*finalized.length/reviews.length)+"%":"0%"}}/></div>}</article>)}</section>
+        {cards.map(({label,value,sub,Icon})=><article className="db-kpi" key={label}><div className="db-kpi-label"><Icon/>{label}</div><div className="db-kpi-value"><strong>{String(value).replace("%","")}{String(value).includes("%")&&<em>%</em>}</strong></div><small>{sub}</small>{label==="Review completion"&&<div className="db-meter"><i style={{width:reviews.length?(100*finalized.length/reviews.length)+"%":"0%"}}/></div>}</article>)}</section>
 
       
       <OfficeActionQueue key={department} data={data} user={user} navigate={navigate} department={department}/>
+      <EmployeeScoreExplorer key={"scores-"+department} data={data} user={user} department={department}/>
+      <details className="db-more-details"><summary className="db-card" style={{cursor:"pointer",padding:"14px 18px",marginBottom:16,fontWeight:600}}>More details</summary>
       <div className="db-grid db-g-main">
         <section className="db-card">
           <div className="db-card-head">
@@ -268,6 +270,7 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
           <ol className="db-flow">{responsibilities.map(r=><li key={r.role}><b>{r.role}</b><span>{r.work}</span><button className="db-link" onClick={()=>navigate(r.destination==="settings"&&!user.role.endsWith("Administrator")?"reviews":r.destination)}>Open →</button></li>)}</ol>
         </div>
       </section>
+      </details>
 
     </div>;
 }

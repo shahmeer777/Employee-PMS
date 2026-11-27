@@ -6,9 +6,11 @@ import Dashboard from './Dashboard';
 import Reports from './Reports';
 import Modules from './Modules';
 import OfficeCases from './OfficeCases';
+import Attendance from './Attendance';
+import {CalendarDays} from 'lucide-react';
 import type {Data,User} from '../lib/types';
 const nav=[
- ['dashboard','Overview',LayoutDashboard],['employees','Employee directory',Users],['departments','Departments',Building2],['designations','Designations',Briefcase],['kras','Key result areas',Target],['kpis','Performance indicators',ChartColumn],['okrs','Objectives & key results',Flag],['office-cases','Office scorecards',Briefcase],['reviews','Performance reviews',ClipboardCheck],['assessments','Behavioral assessments',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Compensation',Wallet],['reports','Reports',FileChartColumn],['notifications','Notifications',Bell],['audit','Audit log',History],['settings','Settings',Settings]
+ ['dashboard','Overview',LayoutDashboard],['employees','Employees',Users],['attendance','Attendance',CalendarDays],['office-cases','Goals and check-ins',Target],['reviews','Performance reviews',ClipboardCheck],['reports','Reports',FileChartColumn],['departments','Departments',Building2],['designations','Job titles',Briefcase],['kras','Job duties',Target],['kpis','Targets (KPIs)',ChartColumn],['okrs','Goals',Flag],['assessments','Work habits',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Pay reviews',Wallet],['notifications','Notifications',Bell],['audit','Activity log',History],['settings','Settings',Settings]
 ] as const;
 function Brand({lightSurface=false}:{lightSurface?:boolean}){
  return <div className="brand"><div className="brand-lockup"><img src={lightSurface?"/engro-holdings.svg":"/engro-holdings-reverse.svg"} width="160" height="54" alt="Engro Holdings"/></div></div>
@@ -16,6 +18,7 @@ function Brand({lightSurface=false}:{lightSurface?:boolean}){
 export default function Workspace(){
  const [session,setSession]=useState<{user:User,data:Data}|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState('dashboard'),[search,setSearch]=useState(''),[drawer,setDrawer]=useState(false);
  const [collapsed,setCollapsed]=useState(false),[profile,setProfile]=useState(false);
+ const [showMore,setShowMore]=useState(false);
  const [lookup,setLookup]=useState("");
  const nextSearch=useRef(""),searchInput=useRef<HTMLInputElement>(null);
  useEffect(()=>{const focus=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();searchInput.current?.focus()}};window.addEventListener("keydown",focus);return()=>window.removeEventListener("keydown",focus)},[]);
@@ -29,7 +32,10 @@ export default function Workspace(){
  const current=links.find(([id])=>id===page.split("/")[0])||links[0];
  const unread=data.notifications.filter(item=>!item.read).length;
  const noticeLabel=unread ? `Notifications, ${unread} unread` : "Notifications";
- const groups:Record<string,string>={employees:"Organization",kras:"Goals","office-cases":"Evaluation",compensation:"Rewards & insight",notifications:"Workspace"};
+ const primaryIds=new Set(["dashboard","attendance","office-cases","reviews",...(user.role==="Employee"?[]:["employees","reports"])]);
+ const mainLinks=links.filter(([id])=>primaryIds.has(id));
+ const otherLinks=links.filter(([id])=>!primaryIds.has(id));
+ const navLink=([id,label,Icon]:typeof nav[number])=><a key={id} href={"#"+id} onClick={()=>setDrawer(false)} aria-label={label} title={label} aria-current={id===current[0]?"page":undefined} className={id===current[0]?"db-active":""}><Icon/><span>{label}</span></a>;
  const overview=current[0]==="dashboard";
  const globalSearch=overview||current[0]==="reports";
  const query=lookup.trim().toLowerCase();
@@ -48,7 +54,10 @@ export default function Workspace(){
  <aside className="db-sidebar">
    <button className="db-logo" aria-label="Go to overview" onClick={()=>go("dashboard")}><img src="/engro-holdings-reverse.svg" alt="Engro Holdings" width="140" height="48"/></button>
    <div className="db-org"><span className="db-org-icon"><Building2 size={15}/></span><div><b>{data.settings?.[0]?.name||"Engro Holdings"}</b><small>People Operations</small></div></div>
-   <nav className="db-nav" aria-label="Main navigation">{links.map(([id,label,Icon])=><div key={id}>{groups[id]&&<h6>{groups[id]}</h6>}<a href={"#"+id} onClick={()=>setDrawer(false)} aria-label={label} title={label} aria-current={id===current[0]?"page":undefined} className={id===current[0]?"db-active":""}><Icon/><span>{label}</span>{id==="reviews"&&<small className="db-count">{data.reviews.filter(r=>r.status!=="Finalized").length}</small>}</a></div>)}</nav>
+   <nav className="db-nav" aria-label="Main navigation">{mainLinks.map(navLink)}
+     <button className="db-more-tools" aria-label="More tools" title="More tools" aria-controls="more-workspace-tools" aria-expanded={showMore} onClick={()=>setShowMore(!showMore)}><ChevronRight size={16}/><span>More tools</span></button>
+     <div id="more-workspace-tools" hidden={!showMore}>{otherLinks.map(navLink)}</div>
+   </nav>
    <div className="db-me"><button className="db-av" onClick={()=>setProfile(!profile)} aria-label="Account menu" aria-expanded={profile}>{user.name.split(" ").slice(0,2).map(s=>s[0]).join("")}</button><button onClick={()=>setProfile(!profile)} className="db-identity"><b>{user.name}</b><small>{user.role}</small></button>{profile&&<button className="db-signout db-btn" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok){setSession(null);setProfile(false);go("dashboard")}}}><LogOut size={14}/>Sign out</button>}</div>
  </aside>
  <div className="db-main"><header className="db-topbar">
@@ -57,5 +66,5 @@ export default function Workspace(){
    <div className="db-find"><label className="db-search"><Search size={15}/><input ref={searchInput} aria-label={globalSearch?"Search workspace":"Search current module"} placeholder={globalSearch?"Search employees, reviews, goals…":"Search records…"} value={globalSearch?lookup:search} onKeyDown={e=>{if(e.key==="Escape")setLookup("");if(e.key==="Enter"&&globalSearch&&matches[0])go(matches[0].id,matches[0].term)}} onChange={e=>globalSearch?setLookup(e.target.value):setSearch(e.target.value)}/><kbd>Ctrl K</kbd></label>
    {globalSearch&&query&&<div className="db-results">{matches.map((m,i)=><button key={i} onClick={()=>go(m.id,m.term)}>{m.label}</button>)}{!matches.length&&<p>No matching records</p>}</div>}</div>
    <button className="db-icon-btn" aria-label={noticeLabel} title={noticeLabel} onClick={()=>go("notifications")}><Bell size={16}/>{unread>0&&<span className="db-dot"/>}</button>
- </header><main className="db-content">{overview?<Dashboard data={data} user={user} navigate={go}/>:current[0]==="reports"?<Reports data={data} user={user} navigate={go}/>:current[0]==="office-cases"?<OfficeCases key={page} data={data} user={user} refresh={refresh} search={search}/>:<Modules key={current[0]} module={current[0]} data={data} user={user} refresh={refresh} search={search}/>}</main></div></div>
+ </header><main className="db-content">{overview?<Dashboard data={data} user={user} navigate={go}/>:current[0]==="attendance"?<Attendance key={page} data={data} user={user}/>:current[0]==="reports"?<Reports data={data} user={user} navigate={go}/>:current[0]==="office-cases"?<OfficeCases key={page} data={data} user={user} refresh={refresh} search={search}/>:<Modules key={current[0]} module={current[0]} data={data} user={user} refresh={refresh} search={search}/>}</main></div></div>
 }

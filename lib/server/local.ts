@@ -8,6 +8,9 @@ import {seedData} from "./seed";
 import {migrateEngroIdentity} from "./engro-migration";
 import {diversifyWorkforce} from "./workforce-titles";
 import {officeExamples} from "./office-examples";
+import {prepareLocal} from "./attendance-sqlite";
+import {applyReviewAttendance} from "./review-attendance";
+import type {AttendanceRecord} from "../attendance";
 
 let connection:DatabaseSync|undefined;
 export function closeLocalDatabase(){connection?.close();connection=undefined;}
@@ -17,7 +20,7 @@ function hashPassword(password:string){
   const salt=randomBytes(16).toString("hex");
   return salt+"."+scryptSync(password,salt,64).toString("hex");
 }
-function transaction<T>(db:DatabaseSync,run:()=>T):T {
+export function transaction<T>(db:DatabaseSync,run:()=>T):T {
   db.exec("BEGIN IMMEDIATE");
   try{const result=run();db.exec("COMMIT");return result;}catch(error){db.exec("ROLLBACK");throw error;}
 }
@@ -87,6 +90,10 @@ export function localLogin(email:string,password:string) {
   return token;
 }
 export function localLogout(token:string){database().prepare("DELETE FROM sessions WHERE digest=?").run(digest(token));}
+export function localIdentity(token:string){
+  const db=database(),data=snapshot(db);
+  return {db,data,user:session(db,data,token)};
+}
 export function localRead(token:string){
   const db=database(),data=snapshot(db),user=session(db,data,token);
   return {user,data:visibleData(data,user)};
@@ -95,7 +102,11 @@ export function localWrite(token:string,body:unknown){
   const db=database();
   return transaction(db,()=>{
     const data=snapshot(db),user=session(db,data,token);
-    const result=mutate(data,user,body);
+    const result=mutate(data,user,body,review=>{
+      prepareLocal(db,data);
+      const entries=db.prepare("select employeeId,date,status,checkIn from office_attendance where employeeId=? and date like ?").all(String(review.employeeId),String(review.date).slice(0,7)+"-%");
+      applyReviewAttendance(data,review,entries as unknown as AttendanceRecord[]);
+    });
     const {module,record,action}=body as {module:string;record:{password?:unknown};action:string};
     if(module==="users"&&action!=="delete"&&(action==="create"||record.password)){
       if(typeof record.password!=="string"||record.password.length<12||record.password.length>256)throw new Failure("Use a password with 12 to 256 characters.");

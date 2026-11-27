@@ -1,0 +1,19 @@
+.score-explorer{margin-bottom:20px}
+.score-explorer .se-body{padding:14px 20px 18px}
+.score-explorer .se-controls,.score-explorer .se-link{display:flex;align-items:center;gap:12px}
+.score-explorer .se-controls{flex-wrap:wrap;margin-bottom:14px}
+.score-explorer label{display:grid;gap:4px;color:var(--text-2,#4d625b);font-size:12px}
+.score-explorer label select,.score-explorer label input{font:inherit;font-weight:500;border:1px solid var(--line,#d5dfd9);border-radius:5px;padding:6px 9px;background:white;color:var(--text,#243c32);min-height:32px;max-width:100%}
+.score-explorer .se-scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.score-explorer .se-scores div{border-left:2px solid var(--line,#dce4df);padding-left:10px}
+.score-explorer .se-scores div:last-child{border-left-color:var(--accent,#237454)}
+.score-explorer dt,.score-explorer .se-body p,.score-explorer li{font-size:12px;color:var(--text-2,#4b5f54);line-height:1.55}
+.score-explorer dd{font-size:23px;margin:1px 0;font-weight:650;font-variant-numeric:tabular-nums}
+.score-explorer .se-body p{margin:6px 0}
+.score-explorer details{margin:12px 0;font-size:12px}
+.score-explorer summary,.score-explorer .se-link{font-weight:600;color:var(--accent,#17664b)}
+.score-explorer summary{cursor:pointer}
+.score-explorer ol{list-style:decimal;padding-left:20px;margin:8px 0}
+.score-explorer li{margin:5px 0}
+.score-explorer .se-link{display:inline-flex;gap:5px;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.score-explorer .se-scores{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.score-explorer label{max-width:100%}}

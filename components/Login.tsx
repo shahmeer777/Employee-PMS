@@ -10,21 +10,21 @@ export default function Login({login,busy,error}:{login:(event:FormEvent<HTMLFor
 
     <div className="lg-pitch">
       <div className="lg-tag"><i></i>Performance workspace</div>
-      <h1>Performance &amp; <span>compensation</span>, in one place.</h1>
-      <p>Set goals, run reviews and align rewards across every Engro Holdings business.</p>
+      <h1>Goals and <span>reviews</span></h1>
+      <p>Track your work and prepare for your next review.</p>
 
       <ul className="lg-features">
         <li>
           <span className="lg-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
-          <div><b>Goals &amp; KPIs</b><small>Cascade objectives from leadership to every team.</small></div>
+          <div><b>Set goals</b><small>Agree on targets with your manager.</small></div>
         </li>
         <li>
           <span className="lg-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
-          <div><b>Fair, calibrated reviews</b><small>Self, manager and HR stages in one workflow.</small></div>
+          <div><b>Check in</b><small>Share progress and ask for support.</small></div>
         </li>
         <li>
           <span className="lg-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg></span>
-          <div><b>Insight that drives rewards</b><small>Link performance outcomes to compensation.</small></div>
+          <div><b>Review results</b><small>See your rating and the reason for it.</small></div>
         </li>
       </ul>
     </div>
@@ -74,7 +74,7 @@ export default function Login({login,busy,error}:{login:(event:FormEvent<HTMLFor
 
       <div className="lg-secure">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span><b>Confidential workspace.</b> Performance and compensation data is visible only to authorized roles. Activity is logged for audit.</span>
+        <span><b>Private workspace.</b> Your role controls which records you can see. Changes are recorded.</span>
       </div>
     </div>
 
