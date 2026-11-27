@@ -1,0 +1,65 @@
+name: Release workspace
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: node --disable-warning=ExperimentalWarning --experimental-transform-types lib/server/qa.mjs
+      - run: npm run build
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    concurrency:
+      group: engro-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check release revision
+        id: revision
+        run: |
+          head_sha=$(git ls-remote origin refs/heads/main | cut -f1)
+          echo "current=$([[ "$GITHUB_SHA" == "$head_sha" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Build staged production deployment
+        if: steps.revision.outputs.current == 'true'
+        id: stage
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_NNo35Zv8gmabgUq3wQZ6il1E5T4j
+          VERCEL_ORG_ID: team_qj7wZT5henFnzhpw2p0F64iH
+        run: |
+          url=$(npx --yes vercel@67.0.0 deploy --prod --skip-domain --yes --token "$VERCEL_TOKEN")
+          [[ "$url" =~ ^https://[a-z0-9-]+\.vercel\.app$ ]]
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Apply pending Supabase migrations
+        if: steps.revision.outputs.current == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          npx --yes supabase@3.4.0 db push --remote="$DATABASE_URL" --skip-vault --yes
+      - name: Promote verified build
+        if: steps.revision.outputs.current == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
+        run: npx --yes vercel@67.0.0 promote "$DEPLOYMENT_URL" --scope shahmeers-projects-f8f682bd --yes --token "$VERCEL_TOKEN"

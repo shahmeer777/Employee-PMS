@@ -1,0 +1,5 @@
+.data/
+*.sqlite*
+.next-release/
+.env*
+munzil-layout.css

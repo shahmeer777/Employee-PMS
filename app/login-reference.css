@@ -1,0 +1,167 @@
+@scope (.lg-screen) to (.module-page, .nx-analytics) {
+
+:scope{
+  --font:"Montserrat","Segoe UI",system-ui,sans-serif;
+  /* same greens as the current app */
+  --panel:#123828;
+  --panel-2:#153c2b;
+  --panel-3:#204e38;
+  --primary:#166938;
+  --primary-hover:#10532c;
+  --lime:#a1d55d;
+  --mint:#b5d99f;
+
+  --bg:#ffffff;
+  --text:#14211b;
+  --text-2:#4d5c55;
+  --text-3:#7c8a83;
+  --line:#dfe5e1;
+  --field:#f7f9f8;
+  --danger:#b4372c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+
+:scope{font-family:var(--font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
+button,input{font:inherit;color:inherit}
+
+.lg-signin{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100vh}
+
+/* ---------------- Brand panel ---------------- */
+.lg-brand{
+  position:relative;overflow:hidden;
+  background:var(--panel);
+  color:#fff;
+  display:flex;flex-direction:column;
+  padding:48px 56px;
+}
+/* subtle architectural line pattern */
+.lg-brand::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(ellipse 80% 70% at 85% 100%,#000 10%,transparent 70%);
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 85% 100%,#000 10%,transparent 70%);
+}
+.lg-brand::after{
+  content:"";position:absolute;right:-180px;bottom:-220px;width:560px;height:560px;border-radius:50%;
+  border:1px solid rgba(161,213,93,.14);
+  box-shadow:0 0 0 70px rgba(255,255,255,.012),0 0 0 140px rgba(255,255,255,.01);
+  pointer-events:none;
+}
+.lg-brand > *{position:relative;z-index:1}
+.lg-logo img{display:block;width:160px;height:auto}
+
+.lg-pitch{margin:auto 0;max-width:500px;padding:48px 0}
+.lg-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mint);
+  padding:6px 12px;border:1px solid rgba(181,217,159,.25);border-radius:30px;background:rgba(255,255,255,.03);
+  margin-bottom:24px
+}
+.lg-tag i{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(161,213,93,.2)}
+.lg-pitch h1{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.lg-pitch h1 span{color:var(--lime)}
+.lg-pitch > p{margin-top:16px;color:#c3d4c9;font-size:15px;font-weight:500;max-width:420px}
+
+.lg-features{list-style:none;margin-top:36px;display:grid;gap:14px}
+.lg-features li{display:flex;gap:14px;align-items:flex-start}
+.lg-features .lg-ic{
+  flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;
+  background:var(--panel-3);border:1px solid rgba(255,255,255,.07);color:var(--mint)
+}
+.lg-features .lg-ic svg{width:17px;height:17px}
+.lg-features b{display:block;font-size:13.5px;font-weight:600}
+.lg-features small{font-size:12.5px;color:#9fb6a8;font-weight:500}
+
+.lg-brand-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;color:#8fa89a;font-weight:500;border-top:1px solid rgba(255,255,255,.08);padding-top:20px}
+.lg-brand-foot b{color:#fff;font-weight:600}
+
+/* ---------------- Form side ---------------- */
+.lg-form-side{display:flex;flex-direction:column;padding:32px 48px}
+.lg-form-top{display:flex;justify-content:flex-end;font-size:12.5px;color:var(--text-3);font-weight:500}
+.lg-form-top a{color:var(--primary);font-weight:600;text-decoration:none;margin-left:6px}
+.lg-form-top a:hover{text-decoration:underline}
+
+.lg-form-wrap{margin:auto;width:100%;max-width:400px;padding:40px 0}
+.lg-mobile-logo{display:none}
+
+.lg-form-wrap h2{font-size:28px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.lg-lead{color:var(--text-2);margin-top:8px;font-size:14px;font-weight:500}
+
+form{margin-top:32px;display:grid;gap:18px}
+.lg-field label,.lg-field .lg-label-row{font-size:12.5px;font-weight:600;color:var(--text);display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.lg-label-row a{font-size:12px;color:var(--primary);font-weight:600;text-decoration:none}
+.lg-label-row a:hover{text-decoration:underline}
+
+.lg-input{
+  position:relative;display:flex;align-items:center;
+  height:46px;border:1px solid var(--line);border-radius:9px;background:var(--field);
+  transition:border-color .15s,box-shadow .15s,background .15s
+}
+.lg-input:hover{border-color:#c7d1cb}
+.lg-input:focus-within{background:#fff;border-color:var(--primary);box-shadow:0 0 0 4px rgba(22,105,56,.12)}
+.lg-input > svg{width:17px;height:17px;color:var(--text-3);margin-left:14px;flex:none}
+.lg-input:focus-within > svg{color:var(--primary)}
+.lg-input input{flex:1;height:100%;border:0;outline:0;background:transparent;padding:0 14px 0 10px;font-size:14px;font-weight:500}
+.lg-input input::placeholder{color:#a3aea8;font-weight:500}
+.lg-reveal{border:0;background:transparent;width:40px;height:100%;display:grid;place-items:center;color:var(--text-3);cursor:pointer;border-radius:0 9px 9px 0}
+.lg-reveal:hover{color:var(--text)}
+.lg-reveal svg{width:17px;height:17px}
+
+.lg-row{display:flex;justify-content:space-between;align-items:center}
+.lg-check{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;user-select:none}
+.lg-check input{appearance:none;width:17px;height:17px;border:1.5px solid #bcc7c1;border-radius:5px;display:grid;place-items:center;cursor:pointer;transition:.15s}
+.lg-check input:checked{background:var(--primary);border-color:var(--primary)}
+.lg-check input:checked::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.lg-check input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.lg-btn{
+  height:48px;border-radius:9px;border:1px solid transparent;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:14px;font-weight:600;transition:background .15s,border-color .15s,transform .05s
+}
+.lg-btn:active{transform:translateY(1px)}
+.lg-btn svg{width:17px;height:17px}
+.lg-btn-primary{background:var(--primary);color:#fff;box-shadow:0 1px 2px rgba(16,83,44,.25)}
+.lg-btn-primary:hover{background:var(--primary-hover)}
+.lg-btn-primary:focus-visible,.lg-btn-ghost:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.lg-btn-ghost{background:#fff;border-color:var(--line);color:var(--text)}
+.lg-btn-ghost:hover{background:var(--field);border-color:#c7d1cb}
+
+.lg-divider{display:flex;align-items:center;gap:14px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.lg-divider::before,.lg-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.lg-secure{
+  margin-top:28px;display:flex;gap:12px;align-items:flex-start;
+  padding:14px 16px;border-radius:10px;background:#f2f8f4;border:1px solid #dcebe1;
+  font-size:12px;color:var(--text-2);font-weight:500;line-height:1.55
+}
+.lg-secure svg{width:18px;height:18px;color:var(--primary);flex:none;margin-top:1px}
+.lg-secure b{color:var(--text);font-weight:600}
+
+.lg-form-foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-3);font-weight:500}
+.lg-form-foot nav{display:flex;gap:18px}
+.lg-form-foot a{color:var(--text-3);text-decoration:none}
+.lg-form-foot a:hover{color:var(--text)}
+
+/* ---------------- Responsive ---------------- */
+@media (max-width:1080px){
+  .lg-brand{padding:40px}
+  .lg-pitch h1{font-size:36px}
+  .lg-form-side{padding:28px 32px}
+}
+@media (max-width:860px){
+  .lg-signin{grid-template-columns:1fr}
+  .lg-brand{display:none}
+  .lg-form-side{padding:20px 16px;min-height:100vh}
+  .lg-form-top{justify-content:space-between;align-items:center}
+  .lg-mobile-logo{display:block;background:var(--panel);margin:-20px -16px 0;padding:22px 16px}
+  .lg-mobile-logo img{width:140px;display:block}
+  .lg-form-wrap{padding:32px 0}
+  .lg-form-wrap h2{font-size:24px}
+  .lg-form-top{justify-content:flex-end;margin-top:14px}
+}
+
+}

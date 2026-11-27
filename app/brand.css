@@ -1,0 +1,55 @@
+:root {
+  --nx-bg: white;
+  --nx-accent: #166938;
+  --nx-navy: #153c2b;
+}
+.rail, .signin aside { background: #123828; }
+.brand-lockup img { display: block; width: 160px; max-width: none; height: auto; }
+.signin aside .brand { width: fit-content; padding: 0; }
+.workspace :is(h1,h2,h3,h4), .signin :is(h1,h2) {
+  font-family: Montserrat, "Segoe UI", sans-serif;
+  letter-spacing: -.025em;
+  line-height: 1.23;
+}
+.signin aside h1 { font-weight: 600; line-height: 1.12; }
+@media(min-width:881px) {
+  .collapsed .brand-lockup { width: 40px; height: 27px; overflow: hidden; }
+  .collapsed .brand-lockup img { width: 124px; }
+}
+.workspace, .canvas, .content { background: white; }
+.rail a:hover, .rail a[aria-current] {
+  background: #204e38;
+  border-color: #38664a;
+  box-shadow: inset 3px 0 #a1d55d;
+}
+.rail a, .rail a svg, .workspace-card small, .identity small { color: #d1e0d5; }
+.rail nav h2, .rail a[aria-current] svg, .workspace-card svg { color: #b5d99f; }
+.identity b { background: #28563b; color: white; }
+.nx-analytics { --nx-blue: #166938; }
+.nx-overview .nx-primary, .nx-primary, .signin form button { background: #166938; border-color: #166938; color: white; }
+.module-button.primary, .module-title-actions button.primary { background: #166938 !important; }
+.nx-primary:hover, .signin form button:hover { background: #10532c; }
+.overview-link { cursor: pointer; background: transparent; text-align: left; }
+.overview-link:focus-visible, .profileName:focus-visible { outline: 2px solid #b5d99f; outline-offset: -3px; }
+.account-initials { display: none; }
+.tools .notification-toggle { position: relative; display: grid; place-items: center; padding: 0; color: #375448; }
+.notification-toggle[data-unread="true"]::after {
+  content: ""; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px;
+  border-radius: 50%; background: #168146; box-shadow: 0 0 0 2px white;
+}
+.tools .notification-toggle:is(:hover,[aria-current="page"]) { background: #edf6ef; border-color: #a6c9b3; }
+.rail nav {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  overscroll-behavior-y: contain;
+}
+.rail nav:is(:hover, :focus-within) { scrollbar-color: #6f9381 transparent; }
+@media (forced-colors: active) {
+  .rail nav, .rail nav:is(:hover, :focus-within) { scrollbar-color: auto; }
+}
+@media(min-width:881px) {
+  .collapsed .identity { justify-content: center; margin-inline: 6px; }
+  .collapsed .account-label { display: none; }
+  .collapsed .account-initials { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #28563b; color: white; }
+  .collapsed .profileMenu { min-width: max-content; z-index: 2; }
+}

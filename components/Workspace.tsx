@@ -1,0 +1,55 @@
+"use client";
+import {useCallback,useRef,useState,useEffect,type FormEvent} from 'react';
+import {LayoutDashboard,Users,Building2,Briefcase,Target,ChartColumn,Flag,ClipboardCheck,UserCheck,TrendingUp,Wallet,FileChartColumn,Bell,History,Settings,Menu,LogOut,Search,ChevronRight} from 'lucide-react';
+import Login from "./Login";
+import Dashboard from './Dashboard';
+import Reports from './Reports';
+import Modules from './Modules';
+import type {Data,User} from '../lib/types';
+const nav=[
+ ['dashboard','Overview',LayoutDashboard],['employees','Employee directory',Users],['departments','Departments',Building2],['designations','Designations',Briefcase],['kras','Key result areas',Target],['kpis','Performance indicators',ChartColumn],['okrs','Objectives & key results',Flag],['reviews','Performance reviews',ClipboardCheck],['assessments','Behavioral assessments',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Compensation',Wallet],['reports','Reports',FileChartColumn],['notifications','Notifications',Bell],['audit','Audit log',History],['settings','Settings',Settings]
+] as const;
+function Brand({lightSurface=false}:{lightSurface?:boolean}){
+ return <div className="brand"><div className="brand-lockup"><img src={lightSurface?"/engro-holdings.svg":"/engro-holdings-reverse.svg"} width="160" height="54" alt="Engro Holdings"/></div></div>
+}
+export default function Workspace(){
+ const [session,setSession]=useState<{user:User,data:Data}|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState('dashboard'),[search,setSearch]=useState(''),[drawer,setDrawer]=useState(false);
+ const [collapsed,setCollapsed]=useState(false),[profile,setProfile]=useState(false);
+ const [lookup,setLookup]=useState("");
+ const nextSearch=useRef(""),searchInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{const focus=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();searchInput.current?.focus()}};window.addEventListener("keydown",focus);return()=>window.removeEventListener("keydown",focus)},[]);
+ const refresh=useCallback(async()=>{const r=await fetch('/api/data',{cache:'no-store'});if(r.status===401){setSession(null);return}if(!r.ok)throw Error('Workspace data could not be loaded');setSession(await r.json())},[]);
+ useEffect(()=>{function sync(){setPage(location.hash.slice(1)||'dashboard');setSearch(nextSearch.current);nextSearch.current='';setLookup('');setDrawer(false)}const init=window.setTimeout(()=>{sync();refresh().catch(e=>setError(e.message)).finally(()=>setLoading(false))},0);window.addEventListener('hashchange',sync);return()=>{window.clearTimeout(init);window.removeEventListener('hashchange',sync)}},[refresh]);
+ function navigate(id:string){location.hash=id;setDrawer(false)}
+ async function login(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=new FormData(event.currentTarget);setBusy(true);setError('');try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.get('email'),password:form.get('password')})});if(!r.ok)throw Error((await r.json()).error||'Sign in failed');await refresh()}catch(err){setError(err instanceof Error?err.message:'Connection failed')}finally{setBusy(false)}}
+ if(loading)return <main className="loading"><Brand lightSurface/><p>Opening workspace…</p></main>;
+ if(!session)return <Login login={login} busy={busy} error={error}/>;
+ const {user,data}=session,links=nav.filter(([id])=>!['settings','audit'].includes(id)||['Super Administrator','HR Administrator'].includes(user.role));
+ const current=links.find(([id])=>id===page)||links[0];
+ const unread=data.notifications.filter(item=>!item.read).length;
+ const noticeLabel=unread ? `Notifications, ${unread} unread` : "Notifications";
+ const groups:Record<string,string>={employees:"Organization",kras:"Goals",reviews:"Evaluation",compensation:"Rewards & insight",notifications:"Workspace"};
+ const overview=current[0]==="dashboard";
+ const globalSearch=overview||current[0]==="reports";
+ const query=lookup.trim().toLowerCase();
+ const matches=query ? links.flatMap(([id,label])=>{
+   const rows=(data[id]||[]).filter(row=>String(row.name??row.id).toLowerCase().includes(query)).slice(0,2);
+   return [...(label.toLowerCase().includes(query)?[{id,label,term:""}]:[]),...rows.map(row=>({id,label:label+" · "+String(row.name??row.id),term:String(row.name??row.id)}))];
+ }).slice(0,8):[];
+ const go=(id:string,term="")=>{nextSearch.current=term;setLookup("");setSearch(term);navigate(id);};
+ return <div className={"db-screen db-app "+(collapsed?"db-collapsed ":"")+(drawer?"db-drawer":"")}>
+ {drawer&&<button className="db-scrim" aria-label="Close navigation" onClick={()=>setDrawer(false)}/>}
+ <aside className="db-sidebar">
+   <button className="db-logo" aria-label="Go to overview" onClick={()=>go("dashboard")}><img src="/engro-holdings-reverse.svg" alt="Engro Holdings" width="140" height="48"/></button>
+   <div className="db-org"><span className="db-org-icon"><Building2 size={15}/></span><div><b>{data.settings?.[0]?.name||"Engro Holdings"}</b><small>People Operations</small></div></div>
+   <nav className="db-nav" aria-label="Main navigation">{links.map(([id,label,Icon])=><div key={id}>{groups[id]&&<h6>{groups[id]}</h6>}<a href={"#"+id} onClick={()=>setDrawer(false)} aria-label={label} title={label} aria-current={id===current[0]?"page":undefined} className={id===current[0]?"db-active":""}><Icon/><span>{label}</span>{id==="reviews"&&<small className="db-count">{data.reviews.filter(r=>r.status!=="Finalized").length}</small>}</a></div>)}</nav>
+   <div className="db-me"><button className="db-av" onClick={()=>setProfile(!profile)} aria-label="Account menu" aria-expanded={profile}>{user.name.split(" ").slice(0,2).map(s=>s[0]).join("")}</button><button onClick={()=>setProfile(!profile)} className="db-identity"><b>{user.name}</b><small>{user.role}</small></button>{profile&&<button className="db-signout db-btn" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok){setSession(null);setProfile(false);go("dashboard")}}}><LogOut size={14}/>Sign out</button>}</div>
+ </aside>
+ <div className="db-main"><header className="db-topbar">
+   <button className="db-icon-btn db-toggle" aria-label="Toggle navigation" onClick={()=>matchMedia("(max-width:880px)").matches?setDrawer(!drawer):setCollapsed(!collapsed)}><Menu size={15}/></button>
+   <div className="db-crumbs">Workspace / <b>{current[1]}</b></div>
+   <div className="db-find"><label className="db-search"><Search size={15}/><input ref={searchInput} aria-label={globalSearch?"Search workspace":"Search current module"} placeholder={globalSearch?"Search employees, reviews, goals…":"Search records…"} value={globalSearch?lookup:search} onKeyDown={e=>{if(e.key==="Escape")setLookup("");if(e.key==="Enter"&&globalSearch&&matches[0])go(matches[0].id,matches[0].term)}} onChange={e=>globalSearch?setLookup(e.target.value):setSearch(e.target.value)}/><kbd>Ctrl K</kbd></label>
+   {globalSearch&&query&&<div className="db-results">{matches.map((m,i)=><button key={i} onClick={()=>go(m.id,m.term)}>{m.label}</button>)}{!matches.length&&<p>No matching records</p>}</div>}</div>
+   <button className="db-icon-btn" aria-label={noticeLabel} title={noticeLabel} onClick={()=>go("notifications")}><Bell size={16}/>{unread>0&&<span className="db-dot"/>}</button>
+ </header><main className="db-content">{overview?<Dashboard data={data} user={user} navigate={go}/>:current[0]==="reports"?<Reports data={data} user={user} navigate={go}/>:<Modules key={current[0]} module={current[0]} data={data} user={user} refresh={refresh} search={search}/>}</main></div></div>
+}

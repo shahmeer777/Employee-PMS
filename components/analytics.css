@@ -1,0 +1,53 @@
+.nx-analytics{--nx-ink:#182c47;--nx-muted:#657487;--nx-rule:#dce3ea;--nx-blue:#3777cb;display:grid;gap:20px;min-width:0;color:var(--nx-ink);font-variant-numeric:tabular-nums}
+.nx-analytics *{box-sizing:border-box}
+.nx-analytics h1,.nx-analytics h2,.nx-analytics p{margin:0}
+.nx-analytics h1{font-size:clamp(25px,2.4vw,34px);font-weight:640;line-height:1.15;letter-spacing:-.045em}
+.nx-analytics h2{font-size:17px;line-height:1.28;letter-spacing:-.026em;font-weight:650}
+.nx-analytics p,.nx-analytics small{color:var(--nx-muted)}
+.nx-analytics p{font-size:13px;line-height:1.5;margin-top:5px}
+.nx-pagehead,.nx-panelhead,.nx-toolbar,.nx-btn,.nx-select,.nx-metric-title,.nx-plotstat,.nx-gain,.nx-decline,.nx-reportactions{display:flex;align-items:center}
+.nx-pagehead,.nx-panelhead,.nx-metric-title{justify-content:space-between;gap:12px}
+.nx-pagehead{align-items:center}.nx-pagehead p{margin-top:7px}
+.nx-toolbar,.nx-reportactions{gap:8px;flex-wrap:wrap}
+.nx-btn,.nx-select,.nx-iconbtn,.nx-input{color:var(--nx-ink);border:1px solid #cfd8e2;background:#fff;border-radius:7px;min-height:37px;font:inherit;font-size:12px}
+.nx-btn{padding:8px 13px;gap:7px;font-weight:600;cursor:pointer;white-space:nowrap}
+.nx-btn:hover,.nx-iconbtn:hover,.nx-select:focus-within{border-color:#8299b6;background:#f5f8fb}
+.nx-btn:disabled{opacity:.5;cursor:default}
+.nx-primary,.nx-primary:hover{background:#193b66;color:#fff;border-color:#193b66}.nx-primary:hover{background:#204b7e}
+.nx-select{position:relative;gap:0;min-width:0;padding:0}
+.nx-select>svg{pointer-events:none;position:absolute;left:10px;width:15px;height:15px;color:#62758a}
+.nx-select>svg:last-child{left:auto;right:9px;width:13px}
+.nx-select select{appearance:none;background:transparent;border:0;line-height:1.3;cursor:pointer;font:inherit;color:inherit;max-width:100%;padding:9px 30px 9px 32px}
+.nx-select.nx-small{min-height:31px}.nx-small select{padding:6px 26px 6px 10px;font-size:11.5px}
+.nx-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:white;border:1px solid var(--nx-rule);border-radius:11px;padding:19px 0}
+.nx-metrics article{padding:0 clamp(12px,1.6vw,24px);min-width:0;border-left:1px solid var(--nx-rule)}.nx-metrics article:first-child{border:0}
+.nx-metric-title{font-size:12px;font-weight:550;color:#42556b}.nx-metric-title svg{color:#738498;flex-shrink:0}
+.nx-metrics strong,.nx-plotstat strong{display:block;font-size:32px;line-height:1.18;letter-spacing:-.048em;font-weight:600}
+.nx-metrics strong{margin:9px 0 3px}.nx-metrics small,.nx-summary small{font-size:11.5px}
+.nx-mainrow{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:18px}
+.nx-panel{min-width:0;padding:21px;background:#fff;border:1px solid var(--nx-rule);border-radius:11px}
+.nx-panelhead{align-items:flex-start}.nx-panelhead p{font-size:12px}
+.nx-plotstat{gap:8px;margin:20px 0 8px;flex-wrap:wrap}.nx-plotstat strong{font-size:26px}
+.nx-plotstat small,.nx-gain,.nx-decline{font-size:11px}.nx-gain,.nx-decline{gap:2px}.nx-gain{color:#26715b}.nx-decline{color:#96552d}
+.nx-trend{display:flex;flex-direction:column}.nx-plot{height:177px;min-height:160px;flex:1;width:100%;position:relative}.nx-plot>.recharts-responsive-container{position:absolute;inset:0}
+.nx-donut{height:130px;position:relative;margin:8px 0 6px}.nx-donut>div:last-child{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none}.nx-donut strong{font-size:24px;line-height:1.1;font-weight:620;letter-spacing:-.04em}.nx-donut small{font-size:10px}
+.nx-legend,.nx-queue{padding:0;list-style:none;margin:0}.nx-legend li{display:grid;grid-template-columns:8px 1fr 30px 35px;align-items:center;gap:7px;font-size:11.5px;line-height:1.4;padding:3px 0}.nx-legend i{width:7px;height:7px;border-radius:50%}.nx-legend b,.nx-bar b{font-weight:600;text-align:right}.nx-legend small{text-align:right;font-size:11px}
+.nx-bars,.nx-queue{margin-top:14px}.nx-bar{display:grid;align-items:center;grid-template-columns:minmax(83px,1fr) minmax(55px,1.6fr) 48px;gap:10px;min-height:27px;font-size:11.5px}
+.nx-bar>div{height:7px;background:#eef2f7;border-radius:2px;overflow:hidden}.nx-bar i{display:block;height:100%;background:#739ed7;border-radius:2px}.nx-bar:first-child i{background:#326ab4}
+.nx-iconbtn{display:grid;place-items:center;min-height:30px;width:30px;cursor:pointer}
+.nx-queue li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #edf0f4}.nx-queue li:first-child{border:0}.nx-avatar{display:grid;place-items:center;flex:0 0 29px;height:29px;border-radius:50%;background:#e4edf8;color:#34597f;font-weight:600;font-size:10px}.nx-queue li:nth-child(3n+2) .nx-avatar{background:#e1ece7;color:#435e4f}.nx-queue li:nth-child(3n) .nx-avatar{background:#f2e6db;color:#71523c}
+.nx-queue b,.nx-queue small{display:block}.nx-queue b{font-size:12px;font-weight:550}.nx-queue small,.nx-queue time{font-size:10.5px;color:#647489}.nx-queue time{margin-left:auto}
+.nx-summary{display:grid;grid-template-columns:repeat(4,1fr);margin-top:20px;gap:16px}.nx-summary strong{display:block;font-size:22px;font-weight:600;letter-spacing:-.035em}
+.nx-empty{padding:30px 10px;text-align:center;color:var(--nx-muted);font-size:13px}
+.nx-reportfilters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.nx-reportfilters label{display:grid;gap:5px;font-size:11px;color:#57697c}.nx-input{padding:8px 10px;min-width:0;max-width:100%}.nx-reportfilters select{max-width:200px}
+.nx-reporttable{overflow:auto;margin:20px -21px 0}.nx-reporttable table{border-collapse:collapse;min-width:100%;font-size:12px}.nx-reporttable td,.nx-reporttable th{padding:11px 14px;border-top:1px solid #e5eaf0;white-space:nowrap;text-align:left}.nx-reporttable th{font-weight:550;color:#53677e;background:#f7f9fb}.nx-reporttable td:first-child,.nx-reporttable th:first-child{padding-left:21px}.nx-reporttable .nx-number{text-align:right}
+.nx-reportfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:15px}.nx-reportfoot small{font-size:11px}.nx-reportfoot .nx-btn{min-height:30px;padding:5px 10px}
+.nx-analyticserror{color:#944735;font-size:12px}.nx-filterpanel{display:grid;gap:16px}
+@media(max-width:1100px){.nx-mainrow{grid-template-columns:minmax(0,1.4fr) minmax(225px,1fr)}.nx-panel{padding:16px}.nx-reporttable{margin-left:-16px;margin-right:-16px}}
+@media(max-width:800px){.nx-mainrow{grid-template-columns:1fr}.nx-plot{min-height:200px}.nx-metrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}.nx-metrics article{padding:15px}.nx-metrics article:nth-child(odd){border-left:0}.nx-metrics article:nth-child(n+3){border-top:1px solid var(--nx-rule)}.nx-distribution{display:grid;grid-template-columns:minmax(105px,1fr) minmax(170px,1.6fr);align-items:center;gap:12px}.nx-distribution .nx-panelhead{grid-column:1/-1}.nx-donut{margin:0}.nx-summary{grid-template-columns:1fr 1fr}.nx-analytics{gap:14px}}
+@media(max-width:500px){.nx-pagehead{align-items:flex-start;flex-wrap:wrap}.nx-metrics strong{font-size:27px}.nx-donut{height:112px}.nx-distribution{gap:8px;grid-template-columns:minmax(77px,1fr) minmax(157px,1.6fr)}.nx-legend li{font-size:10.5px;grid-template-columns:6px 1fr 15px 26px;gap:4px}.nx-toolbar .nx-select{max-width:100%}.nx-reportfilters label{width:calc(50% - 6px)}.nx-reportfilters label:first-child{width:100%}.nx-reportfilters select{max-width:100%}.nx-report .nx-panelhead{flex-wrap:wrap}.nx-metric-title{font-size:11.5px}}
+@media print{body:has(.nx-report) *{visibility:hidden}.nx-report,.nx-report *{visibility:visible!important}.nx-report{position:absolute;left:0;top:0;width:100%;padding:12px;background:white}.nx-report .nx-filterpanel,.nx-reportactions,.nx-reportfoot,.nx-report .nx-pagehead button{display:none!important}.nx-reporttable{overflow:visible}.nx-reporttable td,.nx-reporttable th{white-space:normal}}
+.nx-printrows{display:none}
+@media print{.nx-report .nx-screenrows{display:none}.nx-report .nx-printrows{display:table-row-group}}
+.nx-range{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#53677e}
+@media(max-width:500px){.nx-toolbar>.nx-select{flex:1}.nx-toolbar>.nx-select select{width:100%;min-width:0}.nx-metric-title{min-height:30px;align-items:flex-start}.nx-metric-title svg{margin-top:2px}}
