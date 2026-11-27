@@ -51,16 +51,18 @@ function templatesFor(ownerId:string){
 
 function CaseForm({form,row,data,user,close,save}:{form:OpenForm;row?:Row;data:Data;user:User;close:()=>void;save:(record:Payload)=>Promise<void>}){
  const kind=form.kind, scorecardForm=kind==='create'||kind==='edit',staff=data.employees||[];
- const subjects=staff.filter(e=>user.role.endsWith('Administrator')||(e.id!==user.employeeId&&(user.role!=='Line Manager'||e.managerId===user.employeeId)));
+ const subjects=staff.filter(e=>user.role.endsWith('Administrator')||e.id!==user.employeeId&&(e.managerId===user.employeeId||user.role==='Department Manager'&&data.departments?.some(d=>d.id===e.departmentId&&d.headId===user.employeeId)));
  const [subject,setSubject]=useState(row?.employeeId||subjects[0]?.id||'');
  const family=who(data,'departments',staff.find(e=>e.id===subject)?.departmentId);
  const defaultTemplate=family==='Finance'?1:family==='Sales'?2:0;
  const eligibleOwners=staff.filter(e=>e.departmentId===staff.find(p=>p.id===subject)?.departmentId);
+ const availableCycles=(data.cycles||[]).filter(c=>!(data.officeCases||[]).some(item=>item.employeeId===subject&&item.cycleId===c.id));
  const [template,setTemplate]=useState(kind==='edit'?'Custom scorecard':templatesFor(subject)[defaultTemplate].name);
  const [metrics,setMetrics]=useState<Metric[]>(()=>kind==='edit'?(row?.scorecard||[]).map((m:Metric)=>({...blankMetric(subject),...m})):templatesFor(subject)[defaultTemplate].metrics);
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [metricIndex,setMetricIndex]=useState(form.index??0);
  const total=metrics.reduce((sum,m)=>sum+Number(m.weight||0),0);
+ const organizationScore=row?.weightedScore==null?'Awaiting complete evidence':moneyless(row.weightedScore)+' / 100';
  const currentEvidence=list(row,'evidence').find(e=>e.id===form.entryId);
  const actionItem=list(row,'checkIns').find(e=>e.id===form.entryId);
  function update(i:number,key:keyof Metric,val:string){setMetrics(prev=>prev.map((m,n)=>i===n?{...m,[key]:val}:m))}
@@ -85,13 +87,13 @@ function CaseForm({form,row,data,user,close,save}:{form:OpenForm;row?:Row;data:D
  setBusy(true);await save(payload);
  }catch(err){setError(err instanceof Error?err.message:'The change could not be saved.')}finally{setBusy(false)}
  }
- const text=(key:string,label:string,initial='',required=true)=><Label title={label} wide><textarea name={key} required={required} defaultValue={initial} rows={3} maxLength={5000}/></Label>;
+ const text=(key:string,label:string,initial='',required=true)=><Label title={label} wide><textarea name={key} required={required} defaultValue={initial} rows={3} maxLength={3000}/></Label>;
  const score=(key:string,label:string,initial?:number)=><Label title={label}><input name={key} type="number" min="0" max="100" step=".01" defaultValue={initial??''} required/></Label>;
  return <Modal wide={scorecardForm} title={actionLabels[kind]} close={()=>{if(!busy)close()}}><form className="oc-form" onSubmit={submit}><div className="module-dialog-body oc-form-grid">
  {scorecardForm&&<>
  <Label title="Scorecard name" wide><input name="name" required maxLength={160} defaultValue={row?.name||''} placeholder="e.g. Quarterly operations scorecard"/></Label>
  {kind==='create'&&<><Label title="Employee"><select required value={subject} onChange={e=>{const id=e.target.value;setMetrics(metrics.map(m=>({...m,ownerId:staff.find(p=>p.id===m.ownerId)?.departmentId===staff.find(p=>p.id===id)?.departmentId&&m.ownerId!==subject?m.ownerId:id})));setSubject(id)}}>{subjects.map(r=><option key={r.id} value={r.id}>{r.name} · {r.id}</option>)}</select></Label>
- <Label title="Performance cycle"><select name="cycleId" required defaultValue={data.cycles?.find(c=>['Open','Active'].includes(c.status))?.id||''}><option value="">Select a cycle</option>{(data.cycles||[]).map(r=><option key={r.id} value={r.id}>{r.name} · {r.status}</option>)}</select></Label>
+ <Label title="Performance cycle"><select key={subject} name="cycleId" required defaultValue={availableCycles.find(c=>['Open','Active'].includes(c.status))?.id||''}><option value="">Select a cycle</option>{availableCycles.map(r=><option key={r.id} value={r.id}>{r.name} · {r.status}</option>)}</select></Label>
  <Label title="Scorecard template" wide><select value={template} onChange={e=>{setTemplate(e.target.value);setMetrics(templatesFor(subject).find(t=>t.name===e.target.value)!.metrics)}}>{templatesFor(subject).map(t=><option key={t.name}>{t.name}</option>)}</select></Label></>}
  <div className="oc-wide oc-metric-heading"><h3>Performance metrics</h3><span className={total===100?'oc-total':'oc-total oc-over'}>{moneyless(total)}% assigned</span></div>
  {metrics.map((m,i)=><fieldset key={i} className="oc-metric-editor"><legend>Metric {i+1}</legend><div className="oc-metric-fields">
@@ -116,7 +118,8 @@ function CaseForm({form,row,data,user,close,save}:{form:OpenForm;row?:Row;data:D
  {kind==='completeCheckIn'&&<><p className="oc-wide">{actionItem?.comment}</p>{text('comment','Completion note')}</>}
  {kind==='openSelf'&&<p className="oc-wide">Invite {who(data,'employees',row?.employeeId)} to submit their reflection on this scorecard.</p>}
  {kind==='submitSelf'&&text('selfAssessment','Self-assessment',row?.selfAssessment)}
- {kind==='recommend'&&<>{score('managerScore','Recommended score (0–100)',row?.managerScore)}{text('managerRecommendation','Recommendation and rationale',row?.managerRecommendation)}</>}
+ {['recommend','calibrateDepartment','finalize'].includes(kind)&&<div className="oc-basis oc-wide"><div><span className="oc-kicker">Evidence-based KPI score</span><strong>{organizationScore}</strong></div><p>{kind==='recommend'?row?.selfAssessment:kind==='calibrateDepartment'?row?.managerRecommendation:row?.departmentReason}</p></div>}
+ {kind==='recommend'&&<>{score('managerScore','Recommended score (0–100)',row?.managerScore??row?.weightedScore)}{text('managerRecommendation','Recommendation and rationale',row?.managerRecommendation)}</>}
  {kind==='calibrateDepartment'&&<>{score('departmentScore','Department score (0–100)',row?.managerScore)}{text('departmentReason','Department calibration rationale',row?.departmentReason)}</>}
  {kind==='finalize'&&<>{score('hrScore','Final score (0–100)',row?.departmentScore)}{text('hrReason','HR calibration rationale',row?.hrReason)}<p className="oc-wide oc-muted">Finalizing locks the scorecard and records the final rating.</p></>}
  {error&&<p role="alert" className="oc-error oc-wide">{error}</p>}</div>
@@ -161,7 +164,7 @@ function CaseDetail({row,data,user,route,launch}:{row:Row;data:Data;user:User;ro
  {checkInFilter&&<Button onClick={()=>setCheckInFilter('')}>Show all check-ins</Button>}{checks.filter(r=>!checkInFilter||r.id===checkInFilter).length===0&&<p className="oc-empty">No check-ins to display.</p>}
  {checks.filter(r=>!checkInFilter||r.id===checkInFilter).slice().reverse().map(r=><article className="oc-record" key={r.id}><div className="oc-section-heading"><div><span className="oc-kicker">{stamp(r.date)} · {r.actor}</span><h3>{r.comment}</h3></div><Status value={r.status||'Open'}/></div><dl className="oc-facts"><div><dt>Action owner</dt><dd>{r.ownerName||who(data,'employees',r.ownerId)}</dd></div><div><dt>Due date</dt><dd>{stamp(r.dueDate)}</dd></div>{r.completionComment&&<div><dt>Completion</dt><dd>{r.completionComment}</dd></div>}</dl>{unlocked&&r.status!=='Completed'&&rights.manager&&<Button onClick={()=>launch('completeCheckIn',undefined,r.id)}><Check size={14}/>Complete action</Button>}</article>)}</>}
  {tab==='Calibration'&&<><div className="oc-section-heading"><div><h2>Assessment & calibration</h2><p>Employee, manager, department, and HR decisions for this cycle.</p></div></div>
- <div className="oc-evaluation"><h3>Employee self-assessment</h3><p>{row.selfAssessment||'Awaiting submission.'}</p></div>
+ <dl className="oc-summary-score">{details('weightedScore','Weighted KPI result')}</dl><div className="oc-evaluation"><h3>Employee self-assessment</h3><p>{row.selfAssessment||'Awaiting submission.'}</p></div>
  {([['Manager recommendation','managerScore','managerRecommendation'],['Department calibration','departmentScore','departmentReason'],['HR calibration','hrScore','hrReason']] as const).map(([title,sk,rk])=><div className="oc-evaluation" key={sk}><div className="oc-section-heading"><h3>{title}</h3><strong>{row[sk]==null?'Pending':moneyless(row[sk])+' / 100'}</strong></div>{row[rk]&&<p>{row[rk]}</p>}</div>)}
  {row.status==='Finalized'&&<dl className="oc-summary-score">{details('score','Final score')}{details('rating','Final rating')}</dl>}</>}
  {tab==='History'&&<><div className="oc-section-heading"><div><h2>Case history</h2><p>Recorded actions and decisions in reverse chronological order.</p></div></div>{events.length?events.slice().reverse().map((r,i)=><article className="oc-history" key={i}><span className="oc-dot"/><div><h3>{actionLabels[r.action as FormKind]||r.action}</h3><small>{r.actor} · {stamp(r.date)}</small>{r.comment&&<p>{r.comment}</p>}</div></article>):<p className="oc-empty">No case events yet.</p>}</>}
@@ -178,7 +181,7 @@ export default function OfficeCases({data,user,refresh,search=''}:Props){
  const create=form?.kind==='create';
  const response=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module:'officeCases',action:create?'create':form?.kind==='delete'?'delete':'update',record:payload})});
  const result=await response.json();
- if(!response.ok){if(response.status===409)await refresh();throw Error(result.error||'Could not save the scorecard.')}
+ if(!response.ok){if(response.status===409){await refresh();if(String(result.error).includes('has changed'))throw Error('Another person updated this case. Close this form and reopen it to use the latest version.')}throw Error(result.error||'Could not save the scorecard.')}
  await refresh();setForm(null);if(create&&result.record?.id)window.location.hash=caseUrl(result.record.id);if(form?.kind==='delete')window.location.hash=caseUrl();
  setMessage(create?'Scorecard created.':'Case updated.');
  }

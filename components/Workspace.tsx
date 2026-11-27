@@ -33,7 +33,7 @@ export default function Workspace(){
  const overview=current[0]==="dashboard";
  const globalSearch=overview||current[0]==="reports";
  const query=lookup.trim().toLowerCase();
- const matches=query ? links.flatMap(([id,label])=>{
+ const matches=query ? links.flatMap<{id:string; label:string; term:string}>(([id,label])=>{
    if(id==="office-cases"){
      const employees=new Map(data.employees.map(row=>[row.id,row.name]));
      const matches=(data.officeCases||[]).map(row=>({id:"office-cases/"+encodeURIComponent(row.id),label:label+" · "+(employees.get(row.employeeId)||row.name||row.id),term:"",text:[row.name,row.id,employees.get(row.employeeId)].join(" ").toLowerCase()})).filter(row=>row.text.includes(query)).slice(0,2);
