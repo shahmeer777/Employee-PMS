@@ -2,6 +2,7 @@
 import {useCallback,useRef,useState,useEffect,type FormEvent} from 'react';
 import {LayoutDashboard,Users,Building2,Briefcase,Target,ChartColumn,Flag,ClipboardCheck,UserCheck,TrendingUp,Wallet,FileChartColumn,Bell,History,Settings,Menu,LogOut,Search,ChevronRight} from 'lucide-react';
 import Login from "./Login";
+import styles from "./WorkspaceLoader.module.css";
 import Dashboard from './Dashboard';
 import Reports from './Reports';
 import Modules from './Modules';
@@ -12,8 +13,30 @@ import type {Data,User} from '../lib/types';
 const nav=[
  ['dashboard','Overview',LayoutDashboard],['employees','Employees',Users],['attendance','Attendance',CalendarDays],['office-cases','Goals and check-ins',Target],['reviews','Performance reviews',ClipboardCheck],['reports','Reports',FileChartColumn],['departments','Departments',Building2],['designations','Job titles',Briefcase],['kras','Job duties',Target],['kpis','Targets (KPIs)',ChartColumn],['okrs','Goals',Flag],['assessments','Work habits',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Pay reviews',Wallet],['notifications','Notifications',Bell],['audit','Activity log',History],['settings','Settings',Settings]
 ] as const;
-function Brand({lightSurface=false}:{lightSurface?:boolean}){
- return <div className="brand"><div className="brand-lockup"><img src={lightSurface?"/engro-holdings.svg":"/engro-holdings-reverse.svg"} width="160" height="54" alt="Engro Holdings"/></div></div>
+function WorkspaceLoader() {
+ return (
+  <main className={styles.screen}>
+   <div className={styles.lockup} role="status">
+    <svg viewBox="0 0 206 70" width="206" height="70" aria-hidden="true">
+     <defs>
+      <mask id="engro-ink" maskUnits="userSpaceOnUse" x="0" y="0" width="67" height="47" style={{maskType:"alpha"}}>
+       <image href="/engro-holdings.svg" width="206" height="70"/>
+      </mask>
+      <linearGradient id="engro-light">
+       <stop stopColor="white" stopOpacity="0"/>
+       <stop offset=".5" stopColor="white" stopOpacity=".56"/>
+       <stop offset="1" stopColor="white" stopOpacity="0"/>
+      </linearGradient>
+     </defs>
+     <image href="/engro-holdings.svg" width="206" height="70"/>
+     <g mask="url(#engro-ink)">
+      <path className={styles.light} d="M-38 0h22l-13 48h-22z" fill="url(#engro-light)"/>
+     </g>
+    </svg>
+    <span>Opening Engro workspace…</span>
+   </div>
+  </main>
+ );
 }
 export default function Workspace(){
  const [session,setSession]=useState<{user:User,data:Data}|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState('dashboard'),[search,setSearch]=useState(''),[drawer,setDrawer]=useState(false);
@@ -26,7 +49,7 @@ export default function Workspace(){
  useEffect(()=>{function sync(){setPage(location.hash.slice(1)||'dashboard');setSearch(nextSearch.current);nextSearch.current='';setLookup('');setDrawer(false)}const init=window.setTimeout(()=>{sync();refresh().catch(e=>setError(e.message)).finally(()=>setLoading(false))},0);window.addEventListener('hashchange',sync);return()=>{window.clearTimeout(init);window.removeEventListener('hashchange',sync)}},[refresh]);
  function navigate(id:string){location.hash=id;setDrawer(false)}
  async function login(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=new FormData(event.currentTarget);setBusy(true);setError('');try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:form.get('email'),password:form.get('password')})});if(!r.ok)throw Error((await r.json()).error||'Sign in failed');await refresh()}catch(err){setError(err instanceof Error?err.message:'Connection failed')}finally{setBusy(false)}}
- if(loading)return <main className="loading"><Brand lightSurface/><p>Opening workspace…</p></main>;
+ if(loading)return <WorkspaceLoader/>;
  if(!session)return <Login login={login} busy={busy} error={error}/>;
  const {user,data}=session,links=nav.filter(([id])=>!['settings','audit'].includes(id)||['Super Administrator','HR Administrator'].includes(user.role));
  const current=links.find(([id])=>id===page.split("/")[0])||links[0];
