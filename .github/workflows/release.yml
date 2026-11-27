@@ -62,4 +62,22 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DEPLOYMENT_URL: ${{ steps.stage.outputs.url }}
-        run: npx --yes vercel@67.0.0 promote "$DEPLOYMENT_URL" --scope shahmeers-projects-f8f682bd --yes --token "$VERCEL_TOKEN"
+          PROJECT_ID: prj_NNo35Zv8gmabgUq3wQZ6il1E5T4j
+          TEAM_ID: team_qj7wZT5henFnzhpw2p0F64iH
+        run: |
+          api=https://api.vercel.com
+          auth="Authorization: Bearer $VERCEL_TOKEN"
+          lookup() {
+            curl -fsS -H "$auth" "$api/v13/deployments/$1?teamId=$TEAM_ID"
+          }
+          deployment=$(lookup "${DEPLOYMENT_URL#https://}" | jq -er --arg project "$PROJECT_ID" 'select(.projectId == $project and .readyState == "READY" and .target == "production") | .id')
+          curl -fsS -X POST -H "$auth" "$api/v10/projects/$PROJECT_ID/promote/$deployment?teamId=$TEAM_ID" -o /dev/null
+          for attempt in {1..30}; do
+            if lookup engro-performance-workspace.vercel.app | jq -e --arg id "$deployment" '.id == $id' >/dev/null; then
+              curl -fsS https://engro-performance-workspace.vercel.app/ -o /dev/null
+              exit 0
+            fi
+            sleep 4
+          done
+          echo "Production domain did not switch to the staged deployment." >&2
+          exit 1
