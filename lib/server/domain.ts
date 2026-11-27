@@ -1,4 +1,5 @@
 import {randomUUID} from "node:crypto";
+import {officeMutation} from "./office-domain";
 import {calculate,criteria,Failure,modules,numberOrNull,rating,roles,round,stages,type Data,type Result,type Row,type User,type Value} from "./model";
 
 const fields:Record<string,string> = {
@@ -40,7 +41,7 @@ export function visibleData(data:Data,user:User):Data {
   const allowed=team(data,user), departments=new Set(data.employees.filter(e=>allowed.has(e.id)).map(e=>e.departmentId));
   const all=admin(user), manager=user.role===roles[2]||user.role===roles[3];
   return Object.fromEntries(modules.map(module=>{
-    let rows=data[module];
+    let rows=data[module]??[];
     if(module==="users" && user.role!==roles[0] || module==="audit"&&!all) rows=[];
     else if(!all) {
       if(module==="employees") rows=rows.filter(e=>allowed.has(e.id));
@@ -52,6 +53,12 @@ export function visibleData(data:Data,user:User):Data {
     }
     return [module,rows.map(source=>{
       const r={...source};
+      if(module==="officeCases"){
+        const employeeName=(id:unknown)=>String(data.employees.find(e=>e.id===id)?.name??id??"");
+        r.managerName=employeeName(r.managerId);
+        r.departmentHeadName=employeeName(data.departments.find(d=>d.id===r.departmentId)?.headId);
+        for(const key of ["scorecard","checkIns"]) r[key]=((r[key]??[]) as import("./model").OfficeItem[]).map(item=>({...item,ownerName:employeeName(item.ownerId)}));
+      }
       if(module==="employees"&&!all && (manager||r.id!==user.employeeId)){delete r.salary;delete r.gradeId;}
       if(module==="departments"&&!all)delete r.budget;
       delete r.password;
@@ -178,6 +185,7 @@ function defaults(data:Data,module:string,r:Row){
 }
 function erase(data:Data,module:string,r:Row){
   if(module==="employees"){
+    if((data.officeCases??[]).some(c=>c.employeeId===r.id || c.managerId===r.id || (c.scorecard as {ownerId?:string}[]).some(k=>k.ownerId===r.id) || (c.checkIns as {ownerId?:string}[]).some(k=>k.ownerId===r.id)))throw new Failure("This employee is linked to an office scorecard. Set employment status to Inactive to retain its review history.",409);
     for(const m of ["kras","kpis","okrs","reviews","assessments","pips","compensation","notifications","users"])data[m]=data[m].filter(x=>x.employeeId!==r.id);
     for(const x of [...data.employees,...data.pips])if(x.managerId===r.id)x.managerId=null;
     for(const x of data.departments)if(x.headId===r.id)x.headId=null;
@@ -193,6 +201,7 @@ export function mutate(data:Data,user:User,body:unknown):{ok:true;record:Row} {
   const {module,action,record}=body as {module:string;action:string;record:Record<string,unknown>};
   assert(modules.includes(module)&&module!=="audit","This module cannot be modified.",403);
   assert(["create","update","delete"].includes(action)&&record&&typeof record==="object"&&!Array.isArray(record),"Invalid record action.");
+  if(module==="officeCases")return officeMutation(data,user,action,record);
   const old=action==="create"?undefined:data[module].find(x=>x.id===record.id);
   if(action!=="create")assert(old,"Record unavailable.",404);
   const id=old?.id??(module==="employees"?"NX-":"")+randomUUID().slice(0,12);

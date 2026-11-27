@@ -12,6 +12,7 @@ const departmentSeeds = [
 ] as const;
 import {employeeIdentity} from "./employee-identity";
 import {diversifyWorkforce} from "./workforce-titles";
+import {officeExamples} from "./office-examples";
 
 const pad=(n:number)=>String(n).padStart(3,"0");
 export function seedData():Data {
@@ -74,5 +75,6 @@ export function seedData():Data {
   });
   data.audit.push({id:"AUD-1",name:"Workspace initialized",actor:"System",action:"Seed",entity:"employees",entityId:"",date:"2026-11-01T08:30:00Z",changes:"Initialized 100 fictional employees and their linked records."});
   diversifyWorkforce(data);
+  data.officeCases=officeExamples(data);
   return data;
 }

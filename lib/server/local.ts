@@ -7,6 +7,7 @@ import {Failure,publicUser,type Data} from "./model";
 import {seedData} from "./seed";
 import {migrateEngroIdentity} from "./engro-migration";
 import {diversifyWorkforce} from "./workforce-titles";
+import {officeExamples} from "./office-examples";
 
 let connection:DatabaseSync|undefined;
 export function closeLocalDatabase(){connection?.close();connection=undefined;}
@@ -38,7 +39,9 @@ function database(){
       const renamed=migrateEngroIdentity(data);
       const needsTitles=db.prepare("PRAGMA user_version").get()?.user_version===0;
       if(needsTitles)diversifyWorkforce(data);
-      if(renamed||needsTitles)db.prepare("UPDATE workspace SET data=? WHERE id=1").run(JSON.stringify(data));
+      const needsOffice=!Array.isArray(data.officeCases);
+      if(needsOffice)data.officeCases=officeExamples(data);
+      if(renamed||needsTitles||needsOffice)db.prepare("UPDATE workspace SET data=? WHERE id=1").run(JSON.stringify(data));
       if(needsTitles)db.exec("PRAGMA user_version=1");
       return;
     }

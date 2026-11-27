@@ -1,0 +1,23 @@
+.office-action-queue{margin-bottom:20px}
+.office-action-queue .db-link,.office-action-queue td a,.office-action-queue .oq-tools,.office-action-queue label,.office-action-queue footer,.office-action-queue footer div{display:flex;align-items:center;gap:7px}
+.office-action-queue .oq-tools{flex-wrap:wrap;gap:10px 20px;padding:10px 18px;color:var(--muted,#60717c);font-size:12px}
+.office-action-queue select{padding:5px 8px;border:1px solid var(--line,#dbe3e7);border-radius:5px;background:white;color:var(--ink,#223c47);font:inherit}
+.office-action-queue input{accent-color:var(--accent,#177b66)}
+.office-action-queue .oq-scroll{overflow-x:auto}
+.office-action-queue table{width:100%;border-collapse:collapse;font-size:12px}
+.office-action-queue td,.office-action-queue th{padding:9px 12px;text-align:left;border-top:1px solid var(--line,#e1e7eb)}
+.office-action-queue td:first-child,.office-action-queue th:first-child{padding-left:18px}
+.office-action-queue th{color:var(--muted,#61747f);font-weight:500}
+.office-action-queue td strong,.office-action-queue td small{display:block}
+.office-action-queue td strong{font-weight:600}
+.office-action-queue td small,.office-action-queue footer small{color:var(--muted,#61747f);font-size:11px}
+.office-action-queue td time,.office-action-queue td a{white-space:nowrap}
+.office-action-queue td a{color:var(--accent,#14715a);font-weight:600;text-decoration:none}
+.office-action-queue td a:hover{text-decoration:underline}
+.office-action-queue .oq-late{color:#a3462a}
+.office-action-queue footer{justify-content:space-between;padding:9px 18px;border-top:1px solid var(--line,#e1e7eb)}
+.office-action-queue footer button{min-height:26px;font-size:11px}
+.office-action-queue footer button:disabled{opacity:.45;cursor:default}
+.office-action-queue .oq-empty{margin:0;padding:14px 18px 20px;color:var(--muted,#61747f);font-size:13px}
+.office-action-queue .oq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){.office-action-queue .db-card-head{flex-wrap:wrap}.office-action-queue table{min-width:565px}.office-action-queue .oq-tools{padding-inline:12px}}

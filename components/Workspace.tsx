@@ -5,9 +5,10 @@ import Login from "./Login";
 import Dashboard from './Dashboard';
 import Reports from './Reports';
 import Modules from './Modules';
+import OfficeCases from './OfficeCases';
 import type {Data,User} from '../lib/types';
 const nav=[
- ['dashboard','Overview',LayoutDashboard],['employees','Employee directory',Users],['departments','Departments',Building2],['designations','Designations',Briefcase],['kras','Key result areas',Target],['kpis','Performance indicators',ChartColumn],['okrs','Objectives & key results',Flag],['reviews','Performance reviews',ClipboardCheck],['assessments','Behavioral assessments',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Compensation',Wallet],['reports','Reports',FileChartColumn],['notifications','Notifications',Bell],['audit','Audit log',History],['settings','Settings',Settings]
+ ['dashboard','Overview',LayoutDashboard],['employees','Employee directory',Users],['departments','Departments',Building2],['designations','Designations',Briefcase],['kras','Key result areas',Target],['kpis','Performance indicators',ChartColumn],['okrs','Objectives & key results',Flag],['office-cases','Office scorecards',Briefcase],['reviews','Performance reviews',ClipboardCheck],['assessments','Behavioral assessments',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Compensation',Wallet],['reports','Reports',FileChartColumn],['notifications','Notifications',Bell],['audit','Audit log',History],['settings','Settings',Settings]
 ] as const;
 function Brand({lightSurface=false}:{lightSurface?:boolean}){
  return <div className="brand"><div className="brand-lockup"><img src={lightSurface?"/engro-holdings.svg":"/engro-holdings-reverse.svg"} width="160" height="54" alt="Engro Holdings"/></div></div>
@@ -25,14 +26,19 @@ export default function Workspace(){
  if(loading)return <main className="loading"><Brand lightSurface/><p>Opening workspace…</p></main>;
  if(!session)return <Login login={login} busy={busy} error={error}/>;
  const {user,data}=session,links=nav.filter(([id])=>!['settings','audit'].includes(id)||['Super Administrator','HR Administrator'].includes(user.role));
- const current=links.find(([id])=>id===page)||links[0];
+ const current=links.find(([id])=>id===page.split("/")[0])||links[0];
  const unread=data.notifications.filter(item=>!item.read).length;
  const noticeLabel=unread ? `Notifications, ${unread} unread` : "Notifications";
- const groups:Record<string,string>={employees:"Organization",kras:"Goals",reviews:"Evaluation",compensation:"Rewards & insight",notifications:"Workspace"};
+ const groups:Record<string,string>={employees:"Organization",kras:"Goals","office-cases":"Evaluation",compensation:"Rewards & insight",notifications:"Workspace"};
  const overview=current[0]==="dashboard";
  const globalSearch=overview||current[0]==="reports";
  const query=lookup.trim().toLowerCase();
  const matches=query ? links.flatMap(([id,label])=>{
+   if(id==="office-cases"){
+     const employees=new Map(data.employees.map(row=>[row.id,row.name]));
+     const matches=(data.officeCases||[]).map(row=>({id:"office-cases/"+encodeURIComponent(row.id),label:label+" · "+(employees.get(row.employeeId)||row.name||row.id),term:"",text:[row.name,row.id,employees.get(row.employeeId)].join(" ").toLowerCase()})).filter(row=>row.text.includes(query)).slice(0,2);
+     return [...(label.toLowerCase().includes(query)?[{id,label,term:""}]:[]),...matches];
+   }
    const rows=(data[id]||[]).filter(row=>String(row.name??row.id).toLowerCase().includes(query)).slice(0,2);
    return [...(label.toLowerCase().includes(query)?[{id,label,term:""}]:[]),...rows.map(row=>({id,label:label+" · "+String(row.name??row.id),term:String(row.name??row.id)}))];
  }).slice(0,8):[];
@@ -51,5 +57,5 @@ export default function Workspace(){
    <div className="db-find"><label className="db-search"><Search size={15}/><input ref={searchInput} aria-label={globalSearch?"Search workspace":"Search current module"} placeholder={globalSearch?"Search employees, reviews, goals…":"Search records…"} value={globalSearch?lookup:search} onKeyDown={e=>{if(e.key==="Escape")setLookup("");if(e.key==="Enter"&&globalSearch&&matches[0])go(matches[0].id,matches[0].term)}} onChange={e=>globalSearch?setLookup(e.target.value):setSearch(e.target.value)}/><kbd>Ctrl K</kbd></label>
    {globalSearch&&query&&<div className="db-results">{matches.map((m,i)=><button key={i} onClick={()=>go(m.id,m.term)}>{m.label}</button>)}{!matches.length&&<p>No matching records</p>}</div>}</div>
    <button className="db-icon-btn" aria-label={noticeLabel} title={noticeLabel} onClick={()=>go("notifications")}><Bell size={16}/>{unread>0&&<span className="db-dot"/>}</button>
- </header><main className="db-content">{overview?<Dashboard data={data} user={user} navigate={go}/>:current[0]==="reports"?<Reports data={data} user={user} navigate={go}/>:<Modules key={current[0]} module={current[0]} data={data} user={user} refresh={refresh} search={search}/>}</main></div></div>
+ </header><main className="db-content">{overview?<Dashboard data={data} user={user} navigate={go}/>:current[0]==="reports"?<Reports data={data} user={user} navigate={go}/>:current[0]==="office-cases"?<OfficeCases key={page} data={data} user={user} refresh={refresh} search={search}/>:<Modules key={current[0]} module={current[0]} data={data} user={user} refresh={refresh} search={search}/>}</main></div></div>
 }

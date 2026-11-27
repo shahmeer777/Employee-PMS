@@ -8,7 +8,7 @@ export function Avatar({name,big=false}:{name:string;big?:boolean}){return <span
 function Grid({module,row,keys,data}:{module:string;row:Row;keys:string[];data:Data}){
  return <div className="module-detail-grid">{keys.filter(k=>k in row||['performance','headcount'].includes(k)).map(key=><dl key={key}><dt>{label(module,key)}</dt><dd>{format(value(module,row,key,data),key)}</dd></dl>)}</div>
 }
-const employeeTabs=[['overview','Overview'],['personal','Personal information'],['employment','Employment information'],['kras','KRAs'],['kpis','KPIs'],['okrs','OKRs'],['reviews','Performance reviews'],['compensation','Compensation history']];
+const employeeTabs=[['overview','Overview'],['personal','Personal information'],['employment','Employment information'],['kras','KRAs'],['kpis','KPIs'],['okrs','OKRs'],['reviews','Performance reviews'],['officeCases','Office scorecards'],['compensation','Compensation history']];
 type Selection={module:string;id:string};
 export default function Details({initial,data,user,close,edit,advance,busy}:{initial:Selection;data:Data;user:User;close:()=>void;edit:(m:string,r:Row)=>void;advance:(m:string,r:Row,status:string)=>Promise<void>;busy:boolean}){
  const [stack,setStack]=useState([initial]),[tab,setTab]=useState('overview'),[error,setError]=useState('');
@@ -20,6 +20,7 @@ export default function Details({initial,data,user,close,edit,advance,busy}:{ini
  const open=(m:string,r:Row)=>{setStack([...stack,{module:m,id:r.id}]);setTab('overview');setError('')};
  const related=(m:string)=>{
  const rows=(data[m]||[]).filter(r=>module==='departments'?r.departmentId===id:r.employeeId===id);
+ if(m==='officeCases')return rows.length?<div>{rows.map(c=><a className="module-related" key={c.id} href={'#office-cases/'+encodeURIComponent(c.id)} onClick={close}><span><strong>{c.name}</strong><small>{[data.cycles?.find(cycle=>cycle.id===c.cycleId)?.name,c.status,c.status==='Finalized'?c.rating:null].filter(Boolean).join(' · ')}</small></span><ArrowRight size={15}/></a>)}</div>:<div className="module-empty">No office scorecards for this employee.</div>;
  return rows.length?<div>{rows.map(r=><button key={r.id} className="module-related" onClick={()=>open(m,r)}><span><strong>{r.name||(m==='compensation'?'Salary review · '+format(r.date):titleOf(r))}</strong><small>{[r.id,r.status,r.score!=null?'Score '+r.score:null,r.achievement!=null?r.achievement+'% achieved':null].filter(Boolean).join(' · ')}</small></span><ArrowRight size={15}/></button>)}</div>:<div className="module-empty">No {cfg.single==='department'?'employees':config[m].title.toLowerCase()} to display.</div>
  };
  const stage=module==='reviews'?nextReview(row,user):'';

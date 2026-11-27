@@ -1,11 +1,32 @@
 "use client";
 import {useMemo,useState} from "react";
 import {ChevronLeft,ChevronRight,FileSpreadsheet,FileText,Printer,RotateCcw} from "lucide-react";
-import {initialFilters,type AnalyticsProps,type Filters} from "../lib/analytics";
+import {initialFilters,percent,type AnalyticsProps,type Filters} from "../lib/analytics";
 import {createReport,reportNames,type ReportName} from "../lib/report-data";
 import "./analytics.css";
+import "./office-outcomes.css";
+import type {Data,Row} from "../lib/types";
 
 const pageSize=20;
+
+function officeOutcomes(data:Data, filters:Filters, search:string) {
+  const employees=new Map(data.employees.map(e=>[e.id,e.name]));
+  const departments=new Map(data.departments.map(d=>[d.id,d.name]));
+  const cycles=new Map(data.cycles.map(c=>[c.id,c.name]));
+  const term=search.trim().toLowerCase();
+  return (data.officeCases||[]).filter(c=>{
+    if(c.status!=="Finalized" || (filters.department && c.departmentId!==filters.department) || (filters.employee && c.employeeId!==filters.employee)) return false;
+    const date=String(c.finalizedAt || "").slice(0,10);
+    return (!filters.from || date>=filters.from) && (!filters.to || !!date && date<=filters.to);
+  }).map(c=>{
+    const indicators:Row[]=c.scorecard||[];
+    const supported=indicators.filter((metric,index)=>metric.actual!=null && (c.evidence||[]).some((e:Row)=>Number(e.metricIndex)===index && e.status!=="Exception" && (e.actual===undefined || e.actual===metric.actual))).length;
+    const row=[String(c.name),String(employees.get(c.employeeId)||c.employeeId),String(departments.get(c.departmentId)||c.departmentId),String(cycles.get(c.cycleId)||c.cycleId),
+      String(c.finalizedAt||"").slice(0,10),supported+" / "+indicators.length,percent(indicators.length && supported===indicators.length?c.weightedScore:null),percent(c.hrScore),String(c.rating||"Awaiting rating")];
+    return {id:c.id,row};
+  }).filter(item=>!term || [item.id,...item.row].some(v=>v.toLowerCase().includes(term))).sort((a,b)=>b.row[4].localeCompare(a.row[4]) || a.row[1].localeCompare(b.row[1]));
+}
+const outcomeColumns=["Scorecard","Employee","Department","Cycle","Finalized","Evidenced measures","Weighted result","HR score","Calibrated rating"];
 export default function Reports({data,user}:AnalyticsProps){
   const [name,setName]=useState<ReportName>("Employee performance");
   const [filters,setFilters]=useState<Filters>(initialFilters);
@@ -18,15 +39,17 @@ export default function Reports({data,user}:AnalyticsProps){
   const invalidDates=!!filters.from && !!filters.to && filters.from>filters.to;
   const report=useMemo(()=>createReport(data,filters,name),[data,filters,name]);
   const result=useMemo(()=>({...report,rows:invalidDates?[]:report.rows.filter(row=>row.some(v=>String(v??"").toLowerCase().includes(search.trim().toLowerCase())))}),[report,search,invalidDates]);
+  const outcomes=useMemo(()=>invalidDates?[]:officeOutcomes(data,filters,search),[data,filters,search,invalidDates]);
   const pages=Math.max(1,Math.ceil(result.rows.length/pageSize));
   const current=Math.min(page,pages-1);
   const department=(data.departments || []).find(d=>d.id===filters.department);
   const employee=(data.employees || []).find(e=>e.id===filters.employee);
   const scope=[department?.name || "All departments", employee?.name, (filters.from||filters.to)?(filters.from||"Beginning")+" to "+(filters.to||"present"):"All dates",search && "Search: "+search].filter(Boolean).join(" · ");
   function update(key:keyof Filters,value:string){setFilters(prev=>({...prev,[key]:value,...key==="department"?{employee:""}:{}}));setPage(0)}
-  async function download(format:string){
-    setError("");setWorking(format);
-    try{const {exportExcel,exportPdf}=await import("../lib/report-export");await (format==="Excel"?exportExcel:exportPdf)(name+" report",result,scope);}
+  async function download(format:string,office=false){
+    setError("");setWorking((office?"office":"")+format);
+    const exportData=office?{columns:outcomeColumns,rows:outcomes.map(i=>i.row)}:result;
+    try{const {exportExcel,exportPdf}=await import("../lib/report-export");await (format==="Excel"?exportExcel:exportPdf)(office?"Office scorecard outcomes":name+" report",exportData,scope);}
     catch{setError("The report could not be exported. Please try again.")}finally{setWorking("")}
   }
   const reset=()=>{setFilters(initialFilters);setSearch("");setPage(0)};
@@ -43,6 +66,9 @@ export default function Reports({data,user}:AnalyticsProps){
       <label>Search report<input className="nx-input" type="search" placeholder="Find in results…" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}}/></label>
       {(search||Object.values(filters).some(Boolean))&&<button className="nx-btn" onClick={reset}><RotateCcw size={14}/>Reset</button>}
     </div>{invalidDates&&<div className="nx-analyticserror" role="alert">Choose an end date on or after the start date.</div>}</section>
+    <section className="nx-panel office-outcomes"><div className="nx-panelhead"><div><h2>Office scorecard outcomes</h2><p>{outcomes.length} finalized scorecard{outcomes.length===1?"":"s"} · Date filters use the final HR approval date.</p></div><div className="nx-reportactions">
+      {["Excel","PDF"].map(format=><button key={format} className="nx-btn" aria-label={"Export office scorecard outcomes to "+format} disabled={!!working||!outcomes.length} onClick={()=>download(format,true)}>{format==="Excel"?<FileSpreadsheet size={15}/>:<FileText size={15}/>} {working==="office"+format?"Exporting…":format}</button>)}
+    </div></div>{outcomes.length?<div className="nx-reporttable"><table><thead><tr>{outcomeColumns.map(c=><th scope="col" key={c}>{c}</th>)}</tr></thead><tbody>{outcomes.map(({id,row})=><tr key={id}>{row.map((v,i)=><td key={i} className={i>=5&&i<=7?"nx-number":""}>{i===0?<a href={"#office-cases/"+encodeURIComponent(id)+"?tab=calibration"}>{v}</a>:v}</td>)}</tr>)}</tbody></table></div>:<p className="nx-empty">No finalized office scorecards match these filters.</p>}</section>
     <section className="nx-panel"><div className="nx-panelhead"><div><h2>{name} report</h2><p>{scope} · {result.rows.length} rows</p></div><div className="nx-reportactions"><button className="nx-btn" disabled={!!working||invalidDates||!result.rows.length} onClick={()=>download("Excel")}><FileSpreadsheet size={15}/>{working==="Excel"?"Exporting…":"Excel"}</button><button className="nx-btn" disabled={!!working||invalidDates||!result.rows.length} onClick={()=>download("PDF")}><FileText size={15}/>{working==="PDF"?"Exporting…":"PDF"}</button><button className="nx-btn" disabled={invalidDates||!result.rows.length} onClick={()=>window.print()}><Printer size={15}/>Print</button></div></div>
     {error&&<p className="nx-analyticserror" role="alert">{error}</p>}
     <div className="nx-reporttable"><table><thead><tr>{columns.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead><tbody className="nx-screenrows">{result.rows.slice(current*pageSize,(current+1)*pageSize).map(rowMarkup)}</tbody><tbody className="nx-printrows">{result.rows.map(rowMarkup)}</tbody></table>{!result.rows.length&&<div className="nx-empty">No results match these filters.</div>}</div>

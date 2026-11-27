@@ -34,6 +34,20 @@ The local database is initialized on first access. SQLite persists records and s
 
 ## Verification
 
+### Office scorecard classroom walkthrough
+
+Open **Office scorecards** in the sidebar. The fictional employee records include recruitment, month-end close, and commercial desk examples. The dashboard action queue opens the relevant person and measure. For a read-only demonstration, inspect the Finance scorecard for **Saad Javed** in October and compare the manager recommendation, department rationale and final HR rating. For an open evidence dispute, inspect **Mahnoor Tariq** in November.
+
+To follow one November case through all four working roles, use **Commercial desk service** for **Mehwish Ali**:
+
+1. As Mehwish (Employee), agree to the proposed goals. Record proposal delivery as **90%** using **18 of 20** proposals delivered by their agreed dates, and quote accuracy as **95%** using **38 of 40** quotations accepted on first review. Enter the source register and period with each result.
+2. As Shahzaib Mir (Line Manager), record a check-in with an owner and a due date. One example action is to verify the price-list revision before releasing the next quotation batch. Record the outcome after completing the follow-up and open self-assessment.
+3. As Mehwish, submit the self-assessment with the results and context. As Shahzaib, review the evidence and submit a recommended score with the reason.
+4. As Farhan Qureshi (Department Manager), compare the recommendation with the agreed targets and record a calibration decision.
+5. As Danish Ali (HR Administrator), review the original recommendation and department decision, record a final score and rationale, then inspect the finalized history. The finalized case is locked.
+
+These are ordinary database records. To repeat the exercise after finalization, start another employee/cycle combination.
+
 ```sh
 npm run typecheck
 npm run build

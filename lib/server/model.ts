@@ -1,11 +1,12 @@
 export type Result = {name:string;target:number;current:number};
 export type History = {date:string;value:number};
-export type Value = string | number | boolean | null | Result[] | History[];
+export type OfficeItem = Record<string,string|number|boolean|null>;
+export type Value = string | number | boolean | null | Result[] | History[] | OfficeItem[];
 export type Row = { id:string; [field:string]:Value };
 export type Data = Record<string,Row[]>;
 export type User = {id:string;name:string;role:string;employeeId:string};
 export const roles = ["Super Administrator","HR Administrator","Department Manager","Line Manager","Employee"] as const;
-export const modules = ["employees","departments","designations","kras","kpis","okrs","reviews","assessments","pips","compensation","notifications","audit","settings","users","cycles","grades"];
+export const modules = ["employees","departments","designations","kras","kpis","okrs","reviews","assessments","pips","compensation","notifications","audit","settings","users","cycles","grades","officeCases"];
 export const criteria = ["communication","teamwork","leadership","problemSolving","accountability","adaptability","timeManagement","professionalism"];
 export const stages = ["Draft","Manager Review","Department Approval","HR Approval","Finalized"];
 export class Failure extends Error {

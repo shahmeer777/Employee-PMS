@@ -2,12 +2,100 @@
 import { useMemo, useState } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Building2, CalendarDays, ChartNoAxesCombined, ChevronDown, ClipboardCheck, Download, Target, UsersRound } from "lucide-react";
 import { analytics, initialFilters, mean, percent, type AnalyticsProps } from "../lib/analytics";
+import type { Data, Row, User } from "../lib/types";
 import "./analytics.css";
+import "./office-queue.css";
 
 const trendKeys = { Performance:"performance", KPI:"kpi", OKR:"okr" } as const;
 const departmentKeys = { Performance:"performance", Headcount:"headcount", KPI:"kpi", OKR:"okr" } as const;
 type Trend = keyof typeof trendKeys;
 type DepartmentMetric = keyof typeof departmentKeys;
+
+const queueCategories = ["Goal agreement", "Evidence", "Overdue follow-up", "Calibration"] as const;
+type QueueCategory = typeof queueCategories[number];
+type QueueAction = {
+  key: string; caseId: string; employee: string; category: QueueCategory; title: string;
+  detail: string; owner: string; mine: boolean; due: string; target: string;
+};
+
+function officeActions(data: Data, user: User, department: string, today: string) {
+  const actions: QueueAction[] = [];
+  const employees = new Map(data.employees.map(e => [e.id, e]));
+  const departments = new Map(data.departments.map(d => [d.id, d]));
+  const cycles = new Map(data.cycles.map(c => [c.id, c]));
+  for (const record of data.officeCases || []) {
+    if (record.status === "Finalized" || (department && department !== record.departmentId)) continue;
+    const employee = employees.get(record.employeeId);
+    const employeeName = String(employee?.name || record.employeeId || "Unassigned");
+    const caseDue = String(cycles.get(record.cycleId)?.endDate || "");
+    const add = (category: QueueCategory, title: string, detail: string, ownerId: string, fallbackOwner: string, suffix = "", due = caseDue, roleOwner = false) => {
+      actions.push({
+        key: [record.id,category,title,suffix].join("|"), caseId: record.id, employee: employeeName,
+        category, title, detail, owner: String(employees.get(ownerId)?.name || fallbackOwner || ownerId || "Unassigned"),
+        mine: ownerId === user.employeeId || roleOwner, due,
+        target: "office-cases/" + encodeURIComponent(record.id) + suffix,
+      });
+    };
+    if (record.status === "Draft") {
+      add("Goal agreement", "Review draft goals", record.name, record.managerId, record.managerName || record.managerId || "Line manager");
+    } else if (record.status === "Awaiting Agreement") {
+      add("Goal agreement", "Agree scorecard goals", record.name, record.employeeId, employeeName);
+    }
+    if (record.status === "Department Calibration" || record.status === "HR Calibration") {
+      const isHR = record.status === "HR Calibration";
+      const head = departments.get(record.departmentId)?.headId;
+      add("Calibration", isHR ? "Complete HR calibration" : "Calibrate department rating", record.name,
+        isHR ? "" : head, isHR ? "HR administrator" : record.departmentHeadName || head || "Department head", "?tab=calibration", caseDue, isHR && user.role === "HR Administrator");
+    }
+    for (const check of record.checkIns || []) {
+      if (check.status === "Open" && check.dueDate && check.dueDate < today) {
+        add("Overdue follow-up", "Complete overdue follow-up", check.action || check.comment, check.ownerId, check.ownerName || check.ownerId,
+          "?checkIn=" + encodeURIComponent(check.id), check.dueDate);
+      }
+    }
+    if (record.status === "Draft" || record.status === "Awaiting Agreement") continue;
+    (record.scorecard || []).forEach((indicator: Row, index: number) => {
+      const evidence = (record.evidence || []).filter((item: Row) => Number(item.metricIndex) === index);
+      const flagged = evidence.find((item: Row) => item.status === "Exception");
+      const measured = indicator.actual !== null && indicator.actual !== undefined;
+      const supported = measured && evidence.some((item: Row) => item.status !== "Exception" && (item.actual === undefined || item.actual === indicator.actual));
+      if (flagged || !supported) {
+        const title = flagged ? "Resolve evidence exception" : measured ? "Provide missing evidence" : "Record result and evidence";
+        const ownerId = flagged ? record.managerId : indicator.ownerId || record.employeeId;
+        const ownerName = flagged ? record.managerName : indicator.ownerName;
+        add("Evidence", title, indicator.name, ownerId, ownerName || ownerId || employeeName, "?metric=" + index);
+      }
+    });
+  }
+  return actions.sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.employee.localeCompare(b.employee) || a.key.localeCompare(b.key));
+}
+
+function OfficeActionQueue({ data, user, department, navigate }: AnalyticsProps & { department: string }) {
+  const [category, setCategory] = useState("");
+  const [mine, setMine] = useState(false);
+  const [page, setPage] = useState(0);
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  const actions = useMemo(() => officeActions(data, user, department, today), [data,user,department,today]);
+  const scoped = mine ? actions.filter(action => action.mine) : actions;
+  const filtered = category ? scoped.filter(action => action.category === category) : scoped;
+  const size = 5;
+  const last = Math.max(0, Math.ceil(filtered.length / size) - 1);
+  const current = Math.min(page, last);
+  const shown = filtered.slice(current * size, (current + 1) * size);
+  return <section className="db-card office-action-queue" aria-labelledby="office-action-title">
+    <div className="db-card-head"><div><h2 id="office-action-title">HR action queue</h2><p>Outstanding work across your current office scorecards</p></div>
+      <button className="db-link" onClick={() => navigate("office-cases")}>Office scorecards <ArrowRight size={14}/></button>
+    </div>
+    <div className="oq-tools"><label>Action type <select value={category} onChange={e => {setCategory(e.target.value);setPage(0);}}>
+      <option value="">All actions ({scoped.length})</option>{queueCategories.map(c => <option key={c} value={c}>{c} ({scoped.filter(a => a.category === c).length})</option>)}
+    </select></label><label><input type="checkbox" checked={mine} onChange={e => {setMine(e.target.checked);setPage(0);}}/> Assigned to me</label></div>
+    {shown.length ? <><div className="oq-scroll"><table><thead><tr><th>Action</th><th>Employee</th><th>Responsible</th><th>Due date</th><th><span className="oq-sr">Open action</span></th></tr></thead><tbody>
+      {shown.map(action => <tr key={action.key}><td><strong>{action.title}</strong><small>{action.detail}</small></td><td>{action.employee}</td><td>{action.owner}</td><td><time className={action.due && action.due < today ? "oq-late" : ""} dateTime={action.due}>{action.due || "—"}</time></td><td><a href={"#" + action.target} aria-label={action.title + " for " + action.employee}>Open <ArrowRight size={13}/></a></td></tr>)}
+    </tbody></table></div><footer><small>{current * size + 1}–{current * size + shown.length} of {filtered.length} actions</small>{last > 0 && <div><button className="db-btn" disabled={!current} onClick={() => setPage(current - 1)}>Previous</button><button className="db-btn" disabled={current === last} onClick={() => setPage(current + 1)}>Next</button></div>}</footer></> :
+      <p className="oq-empty">{actions.length ? "No actions match these filters." : "No outstanding scorecard actions in this department scope."}</p>}
+  </section>;
+}
 
 export default function Dashboard({data,navigate,user}:AnalyticsProps) {
   const years = [...new Set((data.reviews || []).map(r => String(r.date).slice(0,4)).filter(Boolean))].sort().reverse();
@@ -102,6 +190,7 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
         {cards.map(({label,value,sub,Icon})=><article className="db-kpi" key={label}><div className="db-kpi-label"><Icon/>{label}</div><div className="db-kpi-value"><strong>{String(value).replace("%","")}{String(value).includes("%")&&<em>%</em>}</strong>{label==="Total employees"&&employees.length>0&&<span className="db-delta db-up">{Math.round(active*100/employees.length)}% active</span>}{label==="Pending reviews"&&pending.length>0&&<span className="db-delta db-warn">In progress</span>}</div><small>{sub}</small>{label==="Review completion"&&<div className="db-meter"><i style={{width:reviews.length?(100*finalized.length/reviews.length)+"%":"0%"}}/></div>}</article>)}</section>
 
       
+      <OfficeActionQueue key={department} data={data} user={user} navigate={navigate} department={department}/>
       <div className="db-grid db-g-main">
         <section className="db-card">
           <div className="db-card-head">
