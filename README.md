@@ -1,6 +1,45 @@
-# Engro performance and compensation workspace
+# Engro Employee Performance Management System
 
-A Next.js App Router application for managing employee performance, review approvals and compensation. The React interface uses Tailwind CSS, Recharts, React Hook Form and Zod. Reports export to Excel and PDF.
+An HR course project that follows an employee from setting a work target to receiving a final review. HR can open a score, see how much came from work results and attendance, and trace who approved it. The workspace uses fictional employee records in an Engro company setting.
+
+[Open the live workspace](https://engro-performance-workspace.vercel.app/)
+
+## Features
+
+- **Performance dashboard.** Filter by department and review period to see KPI achievement, rating trends and reviews waiting for approval.
+- **Employee directory.** Find an employee’s job title, department, manager, goals and review history.
+- **Attendance and leave.** Record attendance, late arrivals and half days. Check how much sick and casual leave an employee has left.
+- **Goals and check-ins.** Agree on a target, record the actual result and attach a reason or source. Managers can assign a follow-up and set a due date.
+- **Reviews and pay.** Track work habits, improvement plans and review decisions. HR can record and approve a separate pay recommendation.
+- **Reports and activity history.** Export results to Excel or PDF and check who changed a record.
+
+## Who uses it
+
+| Role | Responsibility |
+| --- | --- |
+| Employee | Updates personal results, provides evidence and submits a self-assessment. |
+| Line manager | Checks the work of direct reports and recommends a rating. |
+| Department head | Sets department targets, checks team ratings and sends reviews to HR. |
+| HR administrator | Maintains attendance, sets review weights and signs off the final review. |
+| Super administrator | Manages user accounts, access roles, departments and job titles. |
+
+## How the review works
+
+At the commercial desk, delivering 18 of 20 proposals on time gives an actual result of 90%. The employee records the figures, the line manager checks the evidence, the department head reviews the rating and HR signs off. The classroom walkthrough below follows this case through all four roles.
+
+## What the project demonstrates
+
+- **A score should be easy to explain.** Job targets worth 80 points and attendance worth 90 produce a combined KPI of 81 when the weights are 90% and 10%. The review then combines that KPI with goals and work habits.
+- **Different roles need different records.** A manager can review a direct report’s work while salary details stay with the people who handle pay.
+- **A past rating needs a record.** New monthly approvals save the figures used at sign-off, so HR can explain an earlier decision after an attendance correction.
+
+## Technology
+
+Next.js, React and TypeScript power the web app. SQLite stores local development data. The hosted app uses Supabase and runs on Vercel. GitHub Actions checks changes before promoting a production release.
+
+## Possible improvements
+
+Add a side-by-side comparison of two review cycles for one employee and a printable summary that brings the employee’s evidence, attendance and approval notes onto one page.
 
 ## Start locally
 
