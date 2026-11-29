@@ -1,82 +1,82 @@
-# Employee Performance Management System
+# 📊 Employee Performance Management System
 
-An HR course project that follows an employee from setting a goal to receiving a final review. The workspace uses fictional records to show how work results, attendance and feedback contribute to a rating.
+- An HR course project that uses fictional staff records to show how an employee’s work is reviewed and scored.
 
-## Features
+## 📋 Features
 
-- **Employee directory** — Find a person’s department, job title, reporting manager and review history.
-- **Attendance and leave** — Record full days, half days, late arrivals and absences. Check sick and casual leave balances.
-- **Goals and targets** — Set a measurable target, enter the actual result and track progress over time.
-- **Check-ins and improvement plans** — Record feedback, agree on a follow-up and give it an owner and due date.
-- **Dashboard and reports** — Compare departments, find pending reviews and export results to Excel or PDF.
-- **Pay reviews** — Record proposed salary changes or bonuses and track their approval separately.
+- **Directory** — Find an employee’s team, manager and past reviews.
+- **Attendance** — Record late arrivals, absences and half days. Check leave balances.
+- **Targets** — Compare the work someone planned with what they finished.
+- **Check-ins** — Record feedback and agree on the next action and due date.
+- **Reports** — Compare teams, find pending reviews and export to Excel or PDF.
+- **Pay reviews** — Track proposed raises and bonuses through approval.
 
-## Who uses it
+## 👥 Who uses it
 
-- **Employee** — Updates personal results, provides evidence and submits a self-assessment.
-- **Line manager** — Checks direct reports’ work, discusses progress and recommends a rating.
-- **Department head** — Sets department targets and checks that team ratings follow the same criteria.
-- **HR administrator** — Maintains attendance, sets review weights and signs off the final review.
-- **Super administrator** — Manages accounts, access roles, departments and job titles.
+- **Employees** update their results and submit a self-assessment.
+- **Line managers** review their team’s work and recommend ratings.
+- **Department heads** set targets and check ratings across teams.
+- **HR administrators** maintain attendance, set scoring rules and approve final reviews.
+- **Super administrators** manage accounts, permissions, departments and job titles.
 
-## How the review works
+## 🔄 How the review works
 
-1. The department head sets a target. The manager and employee agree on how to measure it.
-2. The employee records the result and explains what helped or delayed the work.
-3. The manager checks the evidence. The department head reviews the recommended rating.
-4. HR records the final decision and its reason. The approved monthly review keeps the figures used at sign-off.
+- The manager and employee agree on a target and how to measure it.
+- The employee submits results and supporting evidence.
+- The manager recommends a rating. The department head checks it.
+- HR signs off. The monthly review keeps the figures used for that decision.
 
-## What the project demonstrates
+## 🧮 What the project demonstrates
 
-- **Measuring work** — Sending 18 of 20 proposals on time gives an on-time delivery rate of 90%.
-- **Calculating a KPI** — With job targets at 80 and attendance at 90, the combined KPI is 81 out of 100: `(80 × 0.90) + (90 × 0.10)`.
-- **Explaining the final rating** — With monthly weights of 50% KPI, 30% goals and 20% work habits, scores of 81, 70 and 90 give **79.5 out of 100**. The review shows the weights used.
+- A **key performance indicator (KPI)** measures part of a job. Sending 18 of 20 proposals on time gives a 90% on-time rate.
+- **Example KPI score** — Job targets (80) count for 90% and attendance (90) for 10%. The result is **81 out of 100**.
+- **Example final rating** — KPI (81) counts for half, goals (70) for 30% and work habits (90) for 20%. That gives **79.5 out of 100**.
 
-## Technology
+## 💻 Technology
 
-### Languages and tools
+### 🧰 Languages and tools
 
-- **TypeScript, JavaScript, SQL and CSS** for application code, tests, database migrations and styling.
-- **Next.js and React** for the web app, running on Node.js.
-- **SQLite** for local development and **Supabase PostgreSQL** for hosted storage.
-- **ExcelJS and jsPDF** for downloadable reports.
+- **TypeScript and JavaScript** power the app and its tests. **CSS** styles the screens.
+- **Next.js and React** build the interface. **Node.js** runs the server.
+- **SQLite** stores local data. The hosted app uses **Supabase PostgreSQL**. **SQL** defines database changes.
+- **ExcelJS and jsPDF** create downloadable reports.
 
-## Possible improvements
+## 💡 Possible improvements
 
-- Compare two review periods side by side for the same employee.
-- Add a one-page printable summary with goals, attendance, evidence and approval notes.
+- Compare two review periods for the same employee.
+- Print goals, attendance and approval notes on one page.
 
-## Start locally
+## 🚀 Start locally
 
-1. Install Node.js 24 and run `npm ci` in the project folder.
-2. Copy `.env.example` to `.env.local`. Before first startup, set `PMS_DEMO_PASSWORD` to a private value of your choice.
-3. Run `npm run dev` and open `http://localhost:3110`. The local database starts with fictional employee records.
+- Install Node.js 24 and run `npm ci` in the project folder.
+- Copy `.env.example` to `.env.local`. Set your own `PMS_DEMO_PASSWORD` before the first run.
+- Run `npm run dev` and open `http://localhost:3110`.
 
-## Workflows
+## 🗂️ Workflows
 
-- **Attendance corrections** — HR can correct the register and check the effect on an open review.
-- **Review queue** — Follow a draft through manager review, department approval and HR sign-off.
-- **Activity history** — Authorized administrators can check who changed a record and when.
+- **Correct attendance** — Update an entry and check its effect on an open review.
+- **Track approvals** — See whose decision is due next.
+- **Check the history** — See who changed a record and when.
 
-## Supabase and Vercel
+## ☁️ Supabase and Vercel
 
-- For hosted storage, configure `PMS_STORAGE=supabase` and the Supabase server settings listed in `.env.example`.
-- Database changes are stored in `supabase/migrations`. Keep private configuration in the hosting environment.
-- GitHub Actions checks changes pushed to `main`, builds the app, applies pending migrations and promotes the verified deployment.
+- For hosted storage, set `PMS_STORAGE=supabase` and the server settings listed in `.env.example`.
+- Keep database changes in `supabase/migrations` and private settings in the hosting environment.
+- On a push to `main`, GitHub Actions checks the app, builds it, applies database updates and releases it on Vercel.
 
-## Verification
+## ✅ Verification
 
-- Run `npm run typecheck` and `npm run build` to check the code and production build.
-- The release workflow also tests access rules, review approvals, attendance and score calculations.
+- Run `npm run typecheck` and `npm run build` to check the code and build the app.
+- Automated checks cover permissions, approvals, attendance and scoring.
 
-### Present attendance and scoring from the HR account
+### 📅 Present attendance and scoring from the HR account
 
-- Open **Attendance**, choose a month and select an employee to see daily entries and leave balances.
-- Open **Overview → Employee score explorer** for the same employee and month. Expand the calculation to see how attendance affects the score.
-- A late full day earns 0.9 attendance points and an absence earns zero. Approved leave is excluded from the average.
+- In **Attendance**, select an employee and month to see daily entries and leave balances.
+- In **Overview → Employee score explorer**, select the same person and month to see the calculation.
+- A late full day earns 0.9 points. An absence earns zero. Approved leave is excluded from the average.
 
-### Office scorecard classroom walkthrough
+### 📝 Office scorecard classroom walkthrough
 
-- Open **Goals and check-ins** and select a commercial desk scorecard.
-- Follow one measure from the agreed target to the actual result and its source.
-- On a completed case, compare the manager’s recommendation, the department decision and HR’s final rating.
+- Open **Goals and check-ins** and choose a commercial desk scorecard.
+- Compare one target with the actual result and check its source.
+- Open a completed case to see what the manager recommended and what HR approved.
