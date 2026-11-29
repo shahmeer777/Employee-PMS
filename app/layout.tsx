@@ -9,5 +9,5 @@ import './workspace-reference.css';
 import './dialogs.css';
 import './motion.css';
 import './montserrat.css';
-export const metadata={title:'Engro Holdings | Performance workspace'};
+export const metadata={title:'Employee Performance Management System'};
 export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}

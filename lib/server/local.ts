@@ -14,7 +14,7 @@ import type {AttendanceRecord} from "../attendance";
 
 let connection:DatabaseSync|undefined;
 export function closeLocalDatabase(){connection?.close();connection=undefined;}
-export const demoPassword=()=>process.env.PMS_DEMO_PASSWORD||"NexoraDemo!2026";
+export const demoPassword=()=>process.env.PMS_DEMO_PASSWORD||randomBytes(32).toString("base64url");
 const digest=(s:string)=>createHash("sha256").update(s).digest("hex");
 function hashPassword(password:string){
   const salt=randomBytes(16).toString("hex");

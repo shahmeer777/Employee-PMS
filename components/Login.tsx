@@ -9,7 +9,7 @@ export default function Login({login,busy,error}:{login:(event:FormEvent<HTMLFor
     <div className="lg-logo"><img src="/engro-holdings-reverse.svg" width="160" height="54" alt="Engro Holdings"/></div>
 
     <div className="lg-pitch">
-      <div className="lg-tag"><i></i>Performance workspace</div>
+      <div className="lg-tag"><i></i>Employee Performance Management System</div>
       <h1>Goals and <span>reviews</span></h1>
       <p>Track your work and prepare for your next review.</p>
 
