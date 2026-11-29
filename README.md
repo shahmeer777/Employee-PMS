@@ -12,6 +12,16 @@ A web app for tracking employee goals, attendance and performance reviews. It br
 - **Dashboard and reports** — Compare results by department or period, find pending reviews and export reports to Excel or PDF.
 - **Improvement plans and pay reviews** — Track agreed actions and record pay recommendations and approvals.
 
+## Languages and tools
+
+| Area | Technology |
+| --- | --- |
+| Languages | TypeScript for the app, JavaScript for tests and scripts, SQL for database migrations, and CSS for styling |
+| Web app | Next.js and React on Node.js |
+| Database | SQLite for local development and PostgreSQL through Supabase for the hosted app |
+| Reports | ExcelJS for Excel files and jsPDF for PDFs |
+| Build and deployment | GitHub Actions runs checks and deploys to Vercel |
+
 ## Run locally
 
 Use Node.js 24. Copy `.env.example` to `.env.local` and set `PMS_DEMO_PASSWORD` to your own private value before the first local run. Local development uses SQLite and fictional sample records.
@@ -21,4 +31,4 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3110`. The app uses Next.js, React and TypeScript, with Supabase for hosted storage.
+Open `http://localhost:3110`.
