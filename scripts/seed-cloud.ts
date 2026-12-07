@@ -11,6 +11,6 @@ async function main(){
  data.users[0].authId=auth.data.user.id;
  const changes=Object.entries(data).flatMap(([module,rows])=>rows.map((payload,position)=>({module,id:payload.id,payload,position})));
  const result=await db.rpc('pms_commit_v2',{expected:0,changes,removals:[]});if(result.error||!result.data){throw Error('Seed did not finish. Inspect the administrator in Supabase Auth before retrying.')}
- console.log('Workspace initialized with 100 fictional employees and one administrator.');
+ console.log('Workspace initialized with '+data.employees.length+' fictional employees and one administrator.');
 }
 main().catch(error=>{console.error(error.message);process.exitCode=1});

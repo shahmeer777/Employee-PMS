@@ -3,19 +3,19 @@ import {useMemo,useState} from "react";
 import {ChevronLeft,ChevronRight,FileSpreadsheet,FileText,Printer,RotateCcw} from "lucide-react";
 import {initialFilters,percent,type AnalyticsProps,type Filters} from "../lib/analytics";
 import {createReport,reportNames,type ReportName} from "../lib/report-data";
+import {config} from "./modules/config";
 import "./analytics.css";
 import "./office-outcomes.css";
 import type {Data,Row} from "../lib/types";
 
 const pageSize=20;
 const reportTitles:Partial<Record<ReportName,string>>={
-  "KPI achievement":"Targets (KPIs)","KRA achievement":"Job duties","OKR completion":"Goals",
+  "KPI achievement":config.kpis.title,"KRA achievement":config.kras.title,"OKR completion":config.okrs.title,
   "Annual appraisal":"Annual performance reviews","Compensation":"Pay reviews","Performance distribution":"Employees by rating"
 };
 const columnTitles:Record<string,string>={
-  "Headcount":"Employees","KPI achievement":"Target achievement","OKR completion":"Goal completion",
-  "Indicator":"Target name","Key result area":"Job duty","Linked KPIs":"Related targets","Objective":"Goal",
-  "KPI":"Targets","OKR":"Goals","Behavior":"Work habits","Mean score":"Average score","Increment":"Pay change",
+  "Headcount":"Employees","Indicator":"KPI name","Key result area":"KRA",
+  "Behavior":"Work habits","Mean score":"Average score","Increment":"Pay change",
   "Evaluation date":"Review date","Share of evaluated":"Share of employees reviewed"
 };
 

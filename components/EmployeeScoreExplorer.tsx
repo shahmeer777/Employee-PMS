@@ -71,7 +71,7 @@ export default function EmployeeScoreExplorer({data,user,department}:ExplorerPro
         ].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{percent(value)}</dd></div>)}</dl>
         <p>{attendance.absentDays} absent · {attendance.late} late arrivals · {score.leaveDays} approved leave days · {score.recordedDays} of {score.expectedDays} workdays recorded</p>
         <p><b>Finalized monthly review</b> {finalized ? [percent(finalized.score),finalized.rating].filter(Boolean).join(" · ") : "Awaiting a finalized rating."}</p>
-        <details><summary>How this estimate is calculated</summary>
+        <div className="se-calculation"><h3>How this estimate is calculated</h3>
           <ol>
             <li><b>Work and attendance.</b> Managers review work targets. HR records attendance. A full day earns 1 point on time or 0.9 late. A half day earns 0.5 on time or 0.45 late. An absence earns 0.</li>
             <li><b>Attendance score.</b> {Number(score.attendancePoints.toFixed(2))} points across {score.scoredDays} scored days. Approved leave, unrecorded days and missing check-ins are excluded. Arrival after 09:10 is late.</li>
@@ -79,7 +79,7 @@ export default function EmployeeScoreExplorer({data,user,department}:ExplorerPro
             <li><b>Overall estimate.</b> {score.reviewId ? <>This review gives the combined KPI {percent(score.kpiWeight)} weight, goal achievement ({percent(score.goalScore)}) {percent(score.okrWeight)}, and work habits ({percent(score.behaviorScore)}) {percent(score.behaviorWeight)}.</> : "A monthly review supplies the weights for the estimate."} A dash means a required input is missing.</li>
           </ol>
           <p>Employees submit their progress, managers assess the results, department heads calibrate ratings and HR finalizes the review. Attendance corrections update the estimate while the approved rating stays on record.</p>
-        </details>
+        </div>
         <a className="se-link" href={employeeMonth}>{user.role.endsWith("Administrator")?"Review or correct attendance":"View attendance records"} <ArrowRight size={14}/></a>
       </>}
     </div>

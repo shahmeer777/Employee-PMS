@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useRef,useState,useEffect,type FormEvent} from 'react';
-import {LayoutDashboard,Users,Building2,Briefcase,Target,ChartColumn,Flag,ClipboardCheck,UserCheck,TrendingUp,Wallet,FileChartColumn,Bell,History,Settings,Menu,LogOut,Search,ChevronRight} from 'lucide-react';
+import {LayoutDashboard,Users,Building2,Briefcase,Target,ChartColumn,Flag,ClipboardCheck,UserCheck,TrendingUp,Wallet,FileChartColumn,Bell,History,Settings,Menu,LogOut,Search} from 'lucide-react';
 import Login from "./Login";
 import styles from "./WorkspaceLoader.module.css";
 import Dashboard from './Dashboard';
@@ -8,10 +8,11 @@ import Reports from './Reports';
 import Modules from './Modules';
 import OfficeCases from './OfficeCases';
 import Attendance from './Attendance';
+import {config} from './modules/config';
 import {CalendarDays} from 'lucide-react';
 import type {Data,User} from '../lib/types';
 const nav=[
- ['dashboard','Overview',LayoutDashboard],['employees','Employees',Users],['attendance','Attendance',CalendarDays],['office-cases','Goals and check-ins',Target],['reviews','Performance reviews',ClipboardCheck],['reports','Reports',FileChartColumn],['departments','Departments',Building2],['designations','Job titles',Briefcase],['kras','Job duties',Target],['kpis','Targets (KPIs)',ChartColumn],['okrs','Goals',Flag],['assessments','Work habits',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Pay reviews',Wallet],['notifications','Notifications',Bell],['audit','Activity log',History],['settings','Settings',Settings]
+ ['dashboard','Overview',LayoutDashboard],['employees','Employees',Users],['attendance','Attendance',CalendarDays],['office-cases','Goals and check-ins',Target],['reviews','Performance reviews',ClipboardCheck],['reports','Reports',FileChartColumn],['departments','Departments',Building2],['designations','Job titles',Briefcase],['kras',config.kras.title,Target],['kpis',config.kpis.title,ChartColumn],['okrs',config.okrs.title,Flag],['assessments','Work habits',UserCheck],['pips','Improvement plans',TrendingUp],['compensation','Pay reviews',Wallet],['notifications','Notifications',Bell],['audit','Activity log',History],['settings','Settings',Settings]
 ] as const;
 function WorkspaceLoader() {
  return (
@@ -41,7 +42,6 @@ function WorkspaceLoader() {
 export default function Workspace(){
  const [session,setSession]=useState<{user:User,data:Data}|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false),[page,setPage]=useState('dashboard'),[search,setSearch]=useState(''),[drawer,setDrawer]=useState(false);
  const [collapsed,setCollapsed]=useState(false),[profile,setProfile]=useState(false);
- const [showMore,setShowMore]=useState(false);
  const [lookup,setLookup]=useState("");
  const nextSearch=useRef(""),searchInput=useRef<HTMLInputElement>(null);
  useEffect(()=>{const focus=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();searchInput.current?.focus()}};window.addEventListener("keydown",focus);return()=>window.removeEventListener("keydown",focus)},[]);
@@ -55,9 +55,6 @@ export default function Workspace(){
  const current=links.find(([id])=>id===page.split("/")[0])||links[0];
  const unread=data.notifications.filter(item=>!item.read).length;
  const noticeLabel=unread ? `Notifications, ${unread} unread` : "Notifications";
- const primaryIds=new Set(["dashboard","attendance","office-cases","reviews",...(user.role==="Employee"?[]:["employees","reports"])]);
- const mainLinks=links.filter(([id])=>primaryIds.has(id));
- const otherLinks=links.filter(([id])=>!primaryIds.has(id));
  const navLink=([id,label,Icon]:typeof nav[number])=><a key={id} href={"#"+id} onClick={()=>setDrawer(false)} aria-label={label} title={label} aria-current={id===current[0]?"page":undefined} className={id===current[0]?"db-active":""}><Icon/><span>{label}</span></a>;
  const overview=current[0]==="dashboard";
  const globalSearch=overview||current[0]==="reports";
@@ -77,10 +74,7 @@ export default function Workspace(){
  <aside className="db-sidebar">
    <button className="db-logo" aria-label="Go to overview" onClick={()=>go("dashboard")}><img src="/engro-holdings-reverse.svg" alt="Engro Holdings" width="140" height="48"/></button>
    <div className="db-org"><span className="db-org-icon"><Building2 size={15}/></span><div><b>{data.settings?.[0]?.name||"Engro Holdings"}</b><small>People Operations</small></div></div>
-   <nav className="db-nav" aria-label="Main navigation">{mainLinks.map(navLink)}
-     <button className="db-more-tools" aria-label="More tools" title="More tools" aria-controls="more-workspace-tools" aria-expanded={showMore} onClick={()=>setShowMore(!showMore)}><ChevronRight size={16}/><span>More tools</span></button>
-     <div id="more-workspace-tools" hidden={!showMore}>{otherLinks.map(navLink)}</div>
-   </nav>
+   <nav className="db-nav" aria-label="Main navigation">{links.map(navLink)}</nav>
    <div className="db-me"><button className="db-av" onClick={()=>setProfile(!profile)} aria-label="Account menu" aria-expanded={profile}>{user.name.split(" ").slice(0,2).map(s=>s[0]).join("")}</button><button onClick={()=>setProfile(!profile)} className="db-identity"><b>{user.name}</b><small>{user.role}</small></button>{profile&&<button className="db-signout db-btn" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok){setSession(null);setProfile(false);go("dashboard")}}}><LogOut size={14}/>Sign out</button>}</div>
  </aside>
  <div className="db-main"><header className="db-topbar">

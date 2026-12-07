@@ -1,14 +1,15 @@
 import {calculate,criteria,modules,rating,roles,round,type Data,type Row} from "./model";
 
+// Keep the original starting employee numbers for demo accounts and classroom examples.
 const departmentSeeds = [
-  ["Human Resources",10,"People Operations Specialist","Recruitment Efficiency","Time to Hire","Employee Retention","Training Completion Rate"],
-  ["Finance",10,"Financial Analyst","Financial Reporting Accuracy","Reporting Accuracy","Cost Optimization","Invoice Processing Time"],
-  ["Sales",20,"Account Executive","Revenue Generation","Monthly Revenue","Customer Acquisition","New Client Acquisition"],
-  ["Marketing",12,"Campaign Strategist","Lead Generation","Marketing Qualified Leads","Campaign Performance","Campaign Conversion Rate"],
-  ["Information Technology",18,"Systems Engineer","System Availability","System Uptime","Technical Support Efficiency","Ticket Resolution Time"],
-  ["Operations",15,"Operations Analyst","Operational Efficiency","On-time Delivery Rate","Quality Control","Process Error Rate"],
-  ["Customer Support",10,"Customer Success Specialist","Customer Experience","Customer Satisfaction Score","Service Responsiveness","Case Resolution Time"],
-  ["Administration",5,"Administrative Coordinator","Facilities Management","Service Delivery Rate","Resource Planning","Purchase Order Processing Time"]
+  ["Human Resources",1,8,"People Operations Specialist","Recruitment Efficiency","Time to Hire","Employee Retention","Training Completion Rate"],
+  ["Finance",11,6,"Financial Analyst","Financial Reporting Accuracy","Reporting Accuracy","Cost Optimization","Invoice Processing Time"],
+  ["Sales",21,9,"Account Executive","Revenue Generation","Monthly Revenue","Customer Acquisition","New Client Acquisition"],
+  ["Marketing",41,5,"Campaign Strategist","Lead Generation","Marketing Qualified Leads","Campaign Performance","Campaign Conversion Rate"],
+  ["Information Technology",53,8,"Systems Engineer","System Availability","System Uptime","Technical Support Efficiency","Ticket Resolution Time"],
+  ["Operations",71,6,"Operations Analyst","Operational Efficiency","On-time Delivery Rate","Quality Control","Process Error Rate"],
+  ["Customer Support",86,5,"Customer Success Specialist","Customer Experience","Customer Satisfaction Score","Service Responsiveness","Case Resolution Time"],
+  ["Administration",96,3,"Administrative Coordinator","Facilities Management","Service Delivery Rate","Resource Planning","Purchase Order Processing Time"]
 ] as const;
 import {employeeIdentity} from "./employee-identity";
 import {diversifyWorkforce} from "./workforce-titles";
@@ -23,13 +24,12 @@ export function seedData():Data {
     const period=month===0?"2025-12":"2026-"+String(month).padStart(2,"0");
     data.cycles.push({id:"C-"+period,name:new Date(period+"-15T12:00:00Z").toLocaleDateString("en-US",{month:"long",year:"numeric",timeZone:"UTC"}),frequency:"Monthly",startDate:period+"-01",endDate:period+"-"+new Date(Date.UTC(Number(period.slice(0,4)),Number(period.slice(5)),0)).getUTCDate(),status:month===11?"Open":"Closed"});
   }
-  let count=0;
   for (const [d,definition] of departmentSeeds.entries()) {
-    const [dept,num,title,kra1,kpi1,kra2,kpi2]=definition, departmentId="DEP-"+pad(d+1), headId="NX-"+pad(count+1),lineId="NX-"+pad(count+2);
+    const [dept,firstEmployee,num,title,kra1,kpi1,kra2,kpi2]=definition, departmentId="DEP-"+pad(d+1), headId="NX-"+pad(firstEmployee),lineId="NX-"+pad(firstEmployee+1);
     data.departments.push({id:departmentId,name:dept,headId,objectives:"Improve service delivery and execution across "+dept.toLowerCase()+".",description:"Owns the organization's "+dept.toLowerCase()+" programs and operational standards.",budget:num*(86000+d*2400)});
     ["Department Head","Team Lead",title].forEach((name,j)=>data.designations.push({id:departmentId+"-J"+j,name,departmentId,description:name+" within "+dept+"."}));
     for(let k=0;k<num;k++){
-      count++;
+      const count=firstEmployee+k;
       const employeeId="NX-"+pad(count),designationId=departmentId+"-J"+Math.min(k,2),managerId=k===0?null:k===1?headId:lineId;
       const identity=employeeIdentity(count), name=identity.name;
       const base= count%16===0?56+(count%7): count%9===0?65+(count%6):count%5===0?91+(count%6):73+((count*13)%20);
@@ -73,7 +73,7 @@ export function seedData():Data {
     const employeeId=["NX-001","NX-002","NX-021","NX-022","NX-023"][i], employee=data.employees.find(e=>e.id===employeeId)!;
     data.users.push({id:"U-"+account,name:employee.name,email:employee.email,role:roles[i],employeeId});
   });
-  data.audit.push({id:"AUD-1",name:"Workspace initialized",actor:"System",action:"Seed",entity:"employees",entityId:"",date:"2026-11-01T08:30:00Z",changes:"Initialized 100 fictional employees and their linked records."});
+  data.audit.push({id:"AUD-1",name:"Workspace initialized",actor:"System",action:"Seed",entity:"employees",entityId:"",date:"2026-11-01T08:30:00Z",changes:"Initialized "+data.employees.length+" fictional employees and their linked records."});
   diversifyWorkforce(data);
   data.officeCases=officeExamples(data);
   return data;

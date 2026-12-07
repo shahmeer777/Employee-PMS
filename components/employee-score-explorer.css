@@ -10,9 +10,8 @@
 .score-explorer dt,.score-explorer .se-body p,.score-explorer li{font-size:12px;color:var(--text-2,#4b5f54);line-height:1.55}
 .score-explorer dd{font-size:23px;margin:1px 0;font-weight:650;font-variant-numeric:tabular-nums}
 .score-explorer .se-body p{margin:6px 0}
-.score-explorer details{margin:12px 0;font-size:12px}
-.score-explorer summary,.score-explorer .se-link{font-weight:600;color:var(--accent,#17664b)}
-.score-explorer summary{cursor:pointer}
+.score-explorer .se-calculation{margin:12px 0;padding-top:12px;border-top:1px solid var(--line,#dce4df)}
+.score-explorer .se-calculation h3,.score-explorer .se-link{font-size:12px;font-weight:600;color:var(--accent,#17664b)}
 .score-explorer ol{list-style:decimal;padding-left:20px;margin:8px 0}
 .score-explorer li{margin:5px 0}
 .score-explorer .se-link{display:inline-flex;gap:5px;font-size:12px;text-decoration:underline;text-underline-offset:3px}
