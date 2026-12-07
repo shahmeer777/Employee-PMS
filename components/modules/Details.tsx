@@ -1,14 +1,125 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Pencil } from 'lucide-react';
 import type { Data, Row, User } from '../../lib/types';
+import { numberOrNull, ratio, type History, type Result } from '../../lib/server/model';
 import { config, format, label, nextReview, permissions, titleOf, value } from './config';
 import { Modal } from './Editor';
 
 export function Avatar({name,big=false}:{name:string;big?:boolean}){return <span aria-hidden="true" className={'module-avatar'+(big?' big':'')}>{name.split(' ').filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</span>}
+
+export function Measurement({text,unit}: {text:string; unit?:string}) {
+ const label = unit?.trim();
+ return <span className="module-measurement">{text}{label && text!=='—' && <>{label==='%'?'':' '}<small className="module-unit">{label}</small></>}</span>;
+}
+
 function Grid({module,row,keys,data}:{module:string;row:Row;keys:string[];data:Data}){
  return <div className="module-detail-grid">{keys.filter(k=>k in row||['performance','headcount'].includes(k)).map(key=><dl key={key}><dt>{label(module,key)}</dt><dd>{format(value(module,row,key,data),key)}</dd></dl>)}</div>
 }
-const employeeTabs=[['overview','Overview'],['personal','Personal details'],['employment','Job details'],['kras','Job duties'],['kpis','Targets (KPIs)'],['okrs','Goals'],['reviews','Performance reviews'],['officeCases','Goals and check-ins'],['compensation','Pay history']];
+
+type ScoreTone = 'green' | 'blue' | 'gold';
+type ScoreSegment = { amount: number | null; tone: ScoreTone };
+const scoreText = (score: number | null) => format(score, 'achievement');
+const pointFormat = new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
+
+function ScoreTrack({segments, max = 100}: {segments: ScoreSegment[]; max?: number}) {
+ return <div className="module-score-track" aria-hidden="true">
+   {segments.map(({amount,tone})=><span key={tone} data-tone={tone} style={{width: Math.max(0, Math.min(max, amount ?? 0)) / max * 100 + '%'}}/>)}
+ </div>;
+}
+
+function ScoreHeading({title,score,note}: {title:string; score:number|null; note:string}) {
+ return <div className="module-score-heading">
+   <div><h3>{title}</h3><p>{note}</p></div>
+   <strong>{scoreText(score)}</strong>
+ </div>;
+}
+
+function ObjectiveScore({row}: {row:Row}) {
+ const completion = numberOrNull(row.completion);
+ const results: Result[] = row.keyResults || [];
+ return <section className="module-score-visual" aria-label="Objective progress">
+   <ScoreHeading title="Objective completion" score={completion} note="The average of the key result percentages."/>
+   <ScoreTrack segments={[{amount:completion,tone:'green'}]}/>
+   <h4>Key results</h4>
+   {results.length ? <ul className="module-score-list">
+     {results.map(({name,current,target},i)=>{
+       const score = ratio(current,target,'Higher',100);
+       return <li key={i}>
+         <div className="module-score-line"><span>{name}<small>{format(current)} of {format(target)}</small></span><b>{scoreText(score)}</b></div>
+         <ScoreTrack segments={[{amount:score,tone:'green'}]}/>
+       </li>;
+     })}
+   </ul> : <p className="module-note">No key results yet.</p>}
+ </section>;
+}
+
+function IndicatorScore({row}: {row:Row}) {
+ const achievement = numberOrNull(row.achievement);
+ const maximum = Math.ceil(Math.max(100, achievement ?? 0) / 20) * 20;
+ const lower = row.direction === 'Lower';
+ const explanation = lower && numberOrNull(row.actual) === 0
+   ? row.cap == null ? 'A zero result needs an achievement cap before it can be scored.' : 'A zero result earns the configured maximum.'
+   : lower ? 'Lower is better. Target ÷ actual result × 100.' : 'Higher is better. Actual result ÷ target × 100.';
+ return <section className="module-score-visual" aria-label="KPI result">
+   <ScoreHeading title="KPI achievement" score={achievement} note={explanation}/>
+   <ScoreTrack segments={[{amount:achievement,tone:'blue'}]} max={maximum}/>
+   <div className="module-score-scale"><span>0%</span><span>{maximum}%</span></div>
+   <dl className="module-score-facts">
+     <div><dt>Target</dt><dd><Measurement text={format(row.target)} unit={row.unit}/></dd></div>
+     <div><dt>Actual result</dt><dd><Measurement text={format(row.actual)} unit={row.unit}/></dd></div>
+   </dl>
+   {row.cap!=null&&<p className="module-note">Achievement is capped at {row.cap}%.</p>}
+ </section>;
+}
+
+const reviewComponents: {key:string; label:string; tone:ScoreTone}[] = [
+ {key:'kpi',label:'KPI',tone:'green'},
+ {key:'okr',label:'OKR',tone:'blue'},
+ {key:'behavior',label:'Work habits',tone:'gold'},
+];
+
+function ReviewScore({row}: {row:Row}) {
+ const total = numberOrNull(row.score);
+ const contributions = reviewComponents.map(({key,label,tone})=>{
+   const score = numberOrNull(row[key+'Score']);
+   const weight = numberOrNull(row[key+'Weight']);
+   const points = weight===0 ? 0 : score===null || weight===null ? null : Math.min(100,score)*weight/100;
+   return {label,tone,score,weight,points};
+ });
+ return <section className="module-score-visual" aria-label="Performance review score">
+   <ScoreHeading title="Overall review score" score={total} note={total===null?'Waiting for all required scores.':row.rating || 'Points from KPI, OKR, and work habits.'}/>
+   <ScoreTrack segments={contributions.map(({points,tone})=>({amount:points,tone}))}/>
+   <div className="module-score-scale"><span>0 points</span><span>100 points</span></div>
+   <ul className="module-score-list module-score-contributions">
+     {contributions.map(({label,tone,score,weight,points})=><li key={label} className="module-score-line">
+       <span><i data-tone={tone} aria-hidden="true"/>{label}<small>{scoreText(score)} score × {scoreText(weight)} weight</small></span>
+       <b>{points===null ? 'Pending' : pointFormat.format(points)+' pts'}</b>
+     </li>)}
+   </ul>
+   <p className="module-note">Add the points, then round the total to two decimal places.</p>
+   {row.breakdown&&<p className="module-note">At approval, the KPI score used 90% job targets ({scoreText(numberOrNull(row.breakdown.jobScore))}) and 10% attendance ({scoreText(numberOrNull(row.breakdown.attendanceScore))}).</p>}
+ </section>;
+}
+
+function ProgressHistory({module,row}: {module:string; row:Row}) {
+ const history: History[] = row.history ?? [];
+ const objective = module==='okrs';
+ return <section className="module-subsection">
+   <h3>Progress history</h3>
+   {history.length ? <ul className="module-score-list">{history.slice().reverse().map(({date,value},i)=><li key={i}>
+     <div className="module-score-line"><time dateTime={date}>{format(date,'date')}</time><b>{objective ? scoreText(value) : format(value)+' '+(row.unit||'')}</b></div>
+     {objective&&<ScoreTrack segments={[{amount:value,tone:'green'}]}/>}
+   </li>)}</ul> : <p className="module-note">No progress updates yet.</p>}
+ </section>;
+}
+
+const visualFields: Record<string,string[]> = {
+ okrs:['completion'],
+ kpis:['achievement','target','actual','unit','cap'],
+ reviews:['score','rating','kpiScore','okrScore','behaviorScore'],
+};
+
+const employeeTabs=[['overview','Overview'],['personal','Personal details'],['employment','Job details'],['kras',config.kras.title],['kpis',config.kpis.title],['okrs',config.okrs.title],['reviews','Performance reviews'],['officeCases','Goals and check-ins'],['compensation','Pay history']];
 type Selection={module:string;id:string};
 export default function Details({initial,data,user,close,edit,advance,busy}:{initial:Selection;data:Data;user:User;close:()=>void;edit:(m:string,r:Row)=>void;advance:(m:string,r:Row,status:string)=>Promise<void>;busy:boolean}){
  const [stack,setStack]=useState([initial]),[tab,setTab]=useState('overview'),[error,setError]=useState('');
@@ -36,13 +147,16 @@ export default function Details({initial,data,user,close,edit,advance,busy}:{ini
  <div className="detail-pane">{!!tabs.length&&<h3>{tabs.find(([key])=>key===tab)?.[1]}</h3>}
  {module==='employees'?tab==='overview'?<Grid module={module} row={row} data={data} keys={['id','departmentId','designationId','managerId','status','score','rating','location']}/>:tab==='personal'?<Grid module={module} row={row} data={data} keys={['name','email','phone','birthDate','gender','location']}/>:tab==='employment'?<Grid module={module} row={row} data={data} keys={['departmentId','designationId','employmentType','managerId','joiningDate','status','gradeId','salary']}/>:related(tab)
  :module==='departments'&&tab==='employees'?related('employees'):
- <><Grid module={module} row={row} data={data} keys={Array.from(new Set(['id',...cfg.fields.map(f=>f.key),...cfg.cols,...(module==='reviews'?['kpiWeight','okrWeight','behaviorWeight']:[]),...(module==='kpis'?['uncappedAchievement']:[]),...(module==='audit'?['changes']:[])])).filter(k=>!['keyResults','password','history'].includes(k))}/>
- {module==='reviews'&&row.breakdown&&<div className="module-message">At final approval, job targets scored {format(row.breakdown.jobScore)} and attendance scored {format(row.breakdown.attendanceScore)}. The KPI score was {format(row.kpiScore)} (90% job targets and 10% attendance).</div>}
- {module==='reviews'&&row.score==null&&<p className="module-message">Awaiting a score for each weighted component.</p>}
- {module==='reviews'&&<div className="module-subsection"><h3>Score calculation</h3><div className="module-scroll"><table className="module-table"><thead><tr><th>Component</th><th>Score</th><th>Weight</th><th>Weighted points</th></tr></thead><tbody>{[['kpi','KPI achievement'],['okr','OKR achievement'],['behavior','Behavioral competencies']].map(([k,title])=>{const score=row[k+'Score'],weight=row[k+'Weight'];return <tr key={k}><td>{title}</td><td>{score==null?'Awaiting score':format(score)}</td><td>{weight}%</td><td>{Number(weight)===0?'0':score==null?'—':format(Math.min(100,score)*weight/100)}</td></tr>})}</tbody></table></div></div>}
- {module==='kpis'&&<p className="module-message">{row.cap==null?'Uncapped achievement':('Achievement capped at '+row.cap+'%')}. {row.direction==='Lower'?'Lower values indicate better performance.':'Higher values indicate better performance.'}</p>}
- {module==='okrs'&&<div className="module-subsection"><h3>Key results</h3>{(row.keyResults||[]).map((r:{name:string;current:number;target:number},i:number)=><div className="module-item" key={i}><strong>{r.name}</strong><small>{r.current} of {r.target} · {r.target>0?Math.min(100,Math.round(100*r.current/r.target))+'%':'Awaiting target'}</small></div>)}</div>}
- {['kpis','okrs'].includes(module)&&<div className="module-subsection"><h3>Progress history</h3>{row.history?.length?row.history.slice().reverse().map((r:{date:string;value:number},i:number)=><div className="module-history" key={i}><time>{format(r.date,'date')}</time><strong>{format(r.value)}{module==='okrs'?'%':' '+(row.unit||'')}</strong></div>):<p className="module-note">No progress updates yet.</p>}</div>}
+ <>
+ {module==='okrs'&&<ObjectiveScore row={row}/>}
+ {module==='kpis'&&<IndicatorScore row={row}/>}
+ {module==='reviews'&&<ReviewScore row={row}/>}
+ {module==='okrs'&&<ProgressHistory module={module} row={row}/>}
+ <div className={visualFields[module] ? 'module-subsection' : undefined}>
+   {visualFields[module]&&<h3>Record details</h3>}
+   <Grid module={module} row={row} data={data} keys={Array.from(new Set(['id',...cfg.fields.map(f=>f.key),...cfg.cols,...(module==='kpis'?['uncappedAchievement']:[]),...(module==='audit'?['changes']:[])])).filter(k=>!['keyResults','password','history',...(visualFields[module]||[])].includes(k))}/>
+ </div>
+ {module==='kpis'&&<ProgressHistory module={module} row={row}/>}
  </>}
  {error&&<p role="alert" className="module-error">{error}</p>}
  </div></div>

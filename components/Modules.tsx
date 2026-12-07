@@ -4,7 +4,7 @@ import { ArrowDownUp, Bell, Check, ChevronLeft, ChevronRight, Download, Eye, Pen
 import type { Data, Row, User } from '../lib/types';
 import { config, format, label, permissions, titleOf, value } from './modules/config';
 import Editor, { Modal } from './modules/Editor';
-import Details, { Avatar } from './modules/Details';
+import Details, { Avatar, Measurement } from './modules/Details';
 import './modules/modules.css';
 
 type Props={module:string;data:Data;user:User;refresh:()=>Promise<void>;search?:string};
@@ -48,6 +48,7 @@ function ModulePage({module:section,data,user,refresh,search=''}:Props){
  function renderCell(row:Row,key:string,i:number){
  const text=format(value(moduleKey,row,key,data),key);
  if(i===0)return <button className="module-cell-link" onClick={()=>open('details',moduleKey,row)}>{moduleKey==='employees'?<span className="module-identity"><Avatar name={row.name}/><span>{text}<small>{row.id}</small></span></span>:<>{text}<small>{moduleKey==='audit'?row.name:row.id}</small></>}</button>;
+ if(moduleKey==='kpis'&&(key==='target'||key==='actual'))return <Measurement text={text} unit={row.unit}/>;
  if(key==='status'||key==='read'||key==='priority'){const color=/active|completed|approved|finalized|on track/i.test(text)&&!/^inactive$/i.test(text)?'good':/risk|pending|approval|review|recommended|high/i.test(text)?'amber':/unread|progress|leave/i.test(text)?'blue':'';return <span className={'module-pill '+color}>{text}</span>}
  if(['completion','achievement','progress'].includes(key)&&row[key]!=null)return <span>{text}<span className="module-statusbar"><span style={{width:Math.max(0,Math.min(100,row[key]))+'%'}}/></span></span>;
  return <span title={text}>{text.length>80?text.slice(0,78)+'…':text}</span>

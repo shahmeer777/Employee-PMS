@@ -3,7 +3,7 @@
 .office-action-queue .oq-tools{flex-wrap:wrap;gap:10px 20px;padding:10px 18px;color:var(--muted,#60717c);font-size:12px}
 .office-action-queue select{padding:5px 8px;border:1px solid var(--line,#dbe3e7);border-radius:5px;background:white;color:var(--ink,#223c47);font:inherit}
 .office-action-queue input{accent-color:var(--accent,#177b66)}
-.office-action-queue .oq-scroll{overflow-x:auto}
+.office-action-queue .oq-scroll{position:relative;overflow-x:auto}
 .office-action-queue table{width:100%;border-collapse:collapse;font-size:12px}
 .office-action-queue td,.office-action-queue th{padding:9px 12px;text-align:left;border-top:1px solid var(--line,#e1e7eb)}
 .office-action-queue td:first-child,.office-action-queue th:first-child{padding-left:18px}

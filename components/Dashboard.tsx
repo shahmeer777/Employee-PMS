@@ -1,16 +1,31 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Building2, CalendarDays, ChartNoAxesCombined, ChevronDown, ClipboardCheck, Download, Target, UsersRound } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { analytics, initialFilters, mean, percent, type AnalyticsProps } from "../lib/analytics";
 import type { Data, Row, User } from "../lib/types";
 import "./analytics.css";
 import "./office-queue.css";
 import EmployeeScoreExplorer from "./EmployeeScoreExplorer";
 
-const trendKeys = { Performance:"performance", KPI:"kpi", OKR:"okr" } as const;
-const departmentKeys = { Performance:"performance", Headcount:"headcount", KPI:"kpi", OKR:"okr" } as const;
-type Trend = keyof typeof trendKeys;
-type DepartmentMetric = keyof typeof departmentKeys;
+const scoreSeries = [
+  {key:"performance",label:"Performance",color:"var(--r1)",dash:undefined},
+  {key:"kpi",label:"KPI",color:"#286986",dash:"7 4"},
+  {key:"okr",label:"OKR",color:"var(--warn)",dash:"2 4"},
+] as const;
+
+type BreakdownPart = { label: string; count: number; tone: "positive" | "attention" | "neutral" };
+
+function StatusBreakdown({parts, total}: {parts: BreakdownPart[]; total: number}) {
+  return <>
+    <div className="db-breakdown-track" aria-hidden="true">
+      {parts.map(({label, count, tone})=><span key={label} data-tone={tone} style={{width: count / Math.max(total, 1) * 100 + "%"}}/>)}
+    </div>
+    <ul className="db-breakdown-legend">
+      {parts.map(({label, count, tone})=><li key={label}><i data-tone={tone}/><span>{label}</span><b>{count}</b></li>)}
+    </ul>
+  </>;
+}
 
 const queueCategories = ["Goal agreement", "Evidence", "Overdue follow-up", "Calibration"] as const;
 type QueueCategory = typeof queueCategories[number];
@@ -99,34 +114,45 @@ function OfficeActionQueue({ data, user, department, navigate }: AnalyticsProps 
 }
 
 export default function Dashboard({data,navigate,user}:AnalyticsProps) {
-  const years = [...new Set((data.reviews || []).map(r => String(r.date).slice(0,4)).filter(Boolean))].sort().reverse();
-  const [year,setYear] = useState(years[0] || "");
-  const [quarter,setQuarter] = useState(false);
-  const lastMonth = Math.max(1,...data.reviews.filter(r=>String(r.date).startsWith(year+"-")).map(r=>Number(String(r.date).slice(5,7))||1));
-  const quarterStart=1+3*Math.floor((lastMonth-1)/3);
+  const quartersByYear = useMemo(() => {
+    const latestQuarters = new Map<string,number>();
+    for(const review of data.reviews || []){
+      const [year,month] = String(review.date).split("-");
+      if(year) latestQuarters.set(year,Math.max(latestQuarters.get(year) ?? 1,Math.ceil((Number(month) || 1)/3)));
+    }
+    return new Map([...latestQuarters].sort(([first],[second])=>second.localeCompare(first)));
+  },[data.reviews]);
+  const [period,setPeriod] = useState(() => {
+    const latestYear = quartersByYear.keys().next().value;
+    return latestYear ? "year:"+latestYear : "";
+  });
+  const [mode,year=""] = period.split(":");
+  const quarter = mode==="quarter";
+  const quarterNumber = quartersByYear.get(year) ?? 1;
+  const quarterStart=quarter ? quarterNumber*3-2 : 1;
   const [range,setRange] = useState({from:"",to:""});
   const [department,setDepartment] = useState("");
-  const [trend,setTrend] = useState<Trend>("Performance");
-  const [metric,setMetric] = useState<DepartmentMetric>("Performance");
-  const model = useMemo(() => analytics(data,{...initialFilters,department,...(year === "custom" ? range : {from:year && year+"-"+String(quarter?quarterStart:1).padStart(2,"0")+"-01",to:quarter && year ? new Date(Date.UTC(Number(year),quarterStart+2,0)).toISOString().slice(0,10) : year && year+"-12-31"})}),[data,department,year,range,quarter,quarterStart]);
+  const model = useMemo(() => analytics(data,{...initialFilters,department,...(mode === "custom" ? range : {from:year && year+"-"+String(quarterStart).padStart(2,"0")+"-01",to:quarter && year ? new Date(Date.UTC(Number(year),quarterStart+2,0)).toISOString().slice(0,10) : year && year+"-12-31"})}),[data,department,mode,year,range,quarter,quarterStart]);
   const {employees,departments,distribution,finalized,performance,reviews,kpis,okrs,months} = model;
   const pending = reviews.filter(r => r.status !== "Finalized");
   const active = employees.filter(r => r.status === "Active").length;
+  const onLeave = employees.filter(r => r.status === "On Leave").length;
+  const otherStatuses = employees.length - active - onLeave;
   const rated = distribution.reduce((n,r) => n+r.count,0);
-  const trendData = months.slice(-12);
-  const end = trendData.at(-1)?.[trendKeys[trend]], start = trendData.at(0)?.[trendKeys[trend]];
-  const diff = start != null && end != null && trendData.length > 1 ? end-start : null;
-  const currentMetric = departmentKeys[metric];
-  const departmentRows = [...model.departmentStats].sort((a,b) => (b[currentMetric] ?? -1)-(a[currentMetric] ?? -1));
-  const maximum = Math.max(currentMetric === "headcount" ? 1 : 100,...departmentRows.map(d => d[currentMetric] ?? 0));
-  const cards = [
-    {label:"Total employees",value:employees.length,sub:active+" active employees",Icon:UsersRound},
-    {label:"Avg. performance",value:percent(performance),sub:rated+" evaluated",Icon:ChartNoAxesCombined},
-    {label:"KPI achievement",value:percent(mean(kpis.map(k=>k.achievement))),sub:kpis.length+" assigned indicators",Icon:Target},
-    {label:"Pending reviews",value:pending.length,sub:finalized.length+" completed evaluations",Icon:ClipboardCheck},
-    {label:"Review completion",value:percent(reviews.length ? finalized.length / reviews.length * 100 : null),sub:finalized.length+" of "+reviews.length+" reviews finalized",Icon:ClipboardCheck},
-    {label:"On leave",value:employees.filter(e=>e.status==="On Leave").length,sub:"Employee profiles marked “On Leave”",Icon:CalendarDays},
+  const kpiAchievement = mean(kpis.map(k => k.achievement));
+  const reviewCompletion = reviews.length ? finalized.length / reviews.length * 100 : null;
+  const scoreScale = Math.ceil(Math.max(100, kpiAchievement ?? 0) / 20) * 20;
+  const scoreBars = [
+    {label:"Average performance",score:performance,context:rated+" employees evaluated"},
+    {label:"KPI achievement",score:kpiAchievement,context:kpis.length+" assigned KPIs"},
   ];
+  const trendData = months.slice(-12);
+  const latestMonth = trendData.at(-1);
+  const trendValues = trendData.flatMap(month=>scoreSeries.map(({key})=>month[key])).filter((value):value is number=>value!=null);
+  const trendFloor = Math.max(0,Math.min(70,Math.floor((Math.min(100,...trendValues)-3)/10)*10));
+  const trendCeiling = Math.ceil(Math.max(100,...trendValues)/10)*10;
+  const departmentRows = [...model.departmentStats].sort((a,b) => (b.performance ?? -1)-(a.performance ?? -1));
+  const departmentScale = Math.max(100,...departmentRows.flatMap(row=>scoreSeries.map(({key})=>row[key] ?? 0)));
   const responsibilities = [
     { role: "HR Department", work: "PMS design, policy and guidelines", destination: "settings" },
     { role: "Department Heads", work: "Department objectives and KPIs", destination: "kpis" },
@@ -137,7 +163,12 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
   function exportOverview(){
     const rows=[
       ["Metric","Value","Context"],
-      ...cards.map(card=>[card.label,card.value,card.sub]),
+      ["Total employees",employees.length,active+" active employees"],
+      ["Avg. performance",percent(performance),rated+" evaluated"],
+      ["KPI achievement",percent(kpiAchievement),kpis.length+" assigned indicators"],
+      ["Pending reviews",pending.length,finalized.length+" completed evaluations"],
+      ["Review completion",percent(reviewCompletion),finalized.length+" of "+reviews.length+" reviews finalized"],
+      ["On leave",onLeave,"Employee profiles marked “On Leave”"],
       [],
       ["Department","Staff","Average performance","KPI achievement","OKR completion"],
       ...departmentRows.map(d=>[d.name,d.headcount,percent(d.performance),percent(d.kpi),percent(d.okr)]),
@@ -177,38 +208,38 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
           </select>
         </label>
         <label className="db-chip-select db-period-filter">
-          <span>Period</span><b>{year==="custom"?"Custom dates":!year?"All time":quarter?`Q${Math.ceil(lastMonth/3)} ${year}`:`Jan – Dec ${year}`}</b><ChevronDown aria-hidden="true"/>
-          <select aria-label="Reporting period" value={year} onChange={e=>{setYear(e.target.value);setQuarter(false)}}>
-            <option value="">All time</option>{years.map(y=><option key={y} value={y}>Jan – Dec {y}</option>)}<option value="custom">Custom dates</option>
+          <span>Period</span><b>{mode==="custom"?"Custom dates":!year?"All time":quarter?`Q${quarterNumber} ${year}`:`Jan – Dec ${year}`}</b><ChevronDown aria-hidden="true"/>
+          <select aria-label="Reporting period" value={period} onChange={e=>setPeriod(e.target.value)}>
+            <option value="">All time</option>
+            {Array.from(quartersByYear,([y,q])=><optgroup key={y} label={y}><option value={"year:"+y}>Jan – Dec {y}</option><option value={"quarter:"+y}>Q{q} {y}</option></optgroup>)}
+            <option value="custom">Custom dates</option>
           </select>
         </label>
-{year==="custom" && <><label>From <input type="date" value={range.from} max={range.to||undefined} onChange={e=>setRange({...range,from:e.target.value})}/></label><label>To <input type="date" value={range.to} min={range.from||undefined} onChange={e=>setRange({...range,to:e.target.value})}/></label></>}
-<div className="db-seg">{["Quarter","Year","Custom"].map(mode=><button key={mode} className={(year==="custom"?mode==="Custom":quarter?mode==="Quarter":mode==="Year")?"db-on":""} onClick={()=>{setQuarter(mode==="Quarter");setYear(mode==="Custom"?"custom":year&&year!=="custom"?year:years[0]||"")}}>{mode}</button>)}</div></div>
+        {mode==="custom" && <><label>From <input type="date" value={range.from} max={range.to||undefined} onChange={e=>setRange({...range,from:e.target.value})}/></label><label>To <input type="date" value={range.to} min={range.from||undefined} onChange={e=>setRange({...range,to:e.target.value})}/></label></>}
+      </div>
 
-      
-      <section className="db-kpis" aria-label="Workforce metrics">
-        {cards.map(({label,value,sub,Icon})=><article className="db-kpi" key={label}><div className="db-kpi-label"><Icon/>{label}</div><div className="db-kpi-value"><strong>{String(value).replace("%","")}{String(value).includes("%")&&<em>%</em>}</strong></div><small>{sub}</small>{label==="Review completion"&&<div className="db-meter"><i style={{width:reviews.length?(100*finalized.length/reviews.length)+"%":"0%"}}/></div>}</article>)}</section>
-
-      
-      <OfficeActionQueue key={department} data={data} user={user} navigate={navigate} department={department}/>
-      <EmployeeScoreExplorer key={"scores-"+department} data={data} user={user} department={department}/>
-      <details className="db-more-details"><summary className="db-card" style={{cursor:"pointer",padding:"14px 18px",marginBottom:16,fontWeight:600}}>More details</summary>
       <div className="db-grid db-g-main">
         <section className="db-card">
           <div className="db-card-head">
-            <div><h2>Performance trend</h2><p>Monthly average across finalized evaluations</p></div>
-            <div className="db-tabs">{(Object.keys(trendKeys) as Trend[]).map(k=><button key={k} className={trend===k?"db-on":""} onClick={()=>setTrend(k)}>{k}</button>)}</div>
+            <div><h2>Performance trend</h2><p>Monthly averages from finalized reviews{latestMonth ? " · latest scores for "+latestMonth.label : ""}</p></div>
           </div>
           <div className="db-card-body">
-            <div className="db-headline"><strong>{percent(end)}</strong>{diff!=null&&<><span className={"db-delta "+(diff>=0?"db-up":"db-down")}>{diff>0?"+":""}{diff.toFixed(1)} pts</span><small>since {trendData[0].month}</small></>}</div>
-            <div className="db-chart" role="img" aria-label={trend+" by month"}>
-              <div className="db-y-axis"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
-              <div className="db-plot">
-                <div className="db-bars">
-                  {trendData.map((m,i)=><div key={m.month} className={"db-bar "+(i===trendData.length-1?"db-current":"")}><i style={{height:(m[trendKeys[trend]]??0)+"%"}}/><span className="db-tip" style={{bottom:(m[trendKeys[trend]]??0)+"%"}}>{percent(m[trendKeys[trend]])}</span></div>)}{!trendData.length&&<p>No finalized evaluations in this period.</p>}</div>
-                <div className="db-x-axis">{trendData.map(m=><span key={m.month}>{m.label}</span>)}</div>
+            {latestMonth ? <>
+              <ul className="db-trend-legend" aria-label="Latest monthly scores">
+                {scoreSeries.map(({key,label,color,dash})=><li key={key}><span><i aria-hidden="true" style={{borderColor:color,borderTopStyle:key==="okr"?"dotted":dash?"dashed":"solid"}}/>{label}</span><strong>{percent(latestMonth[key])}</strong></li>)}
+              </ul>
+              <div className="db-trend-chart">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                  <LineChart data={trendData} title="Monthly performance, KPI, and OKR scores" margin={{top:6,right:8,bottom:0,left:0}}>
+                    <CartesianGrid vertical={false} stroke="var(--line)"/>
+                    <XAxis dataKey="month" tickFormatter={month=>trendData.find(point=>point.month===month)?.label ?? month} minTickGap={12} tickLine={false} tick={{fontSize:11,fill:"var(--text-2)"}}/>
+                    <YAxis width={40} domain={[trendFloor,trendCeiling]} tickCount={5} tickFormatter={percent} axisLine={false} tickLine={false} tick={{fontSize:11,fill:"var(--text-2)"}}/>
+                    <Tooltip formatter={percent} isAnimationActive={false}/>
+                    {scoreSeries.map(({key,label,color,dash})=><Line key={key} dataKey={key} name={label} stroke={color} strokeDasharray={dash} strokeWidth={2.5} dot={{r:3}} isAnimationActive={false}/>)}
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
-            </div>
+            </> : <p className="db-empty-chart">No finalized reviews in this period.</p>}
           </div>
         </section>
 
@@ -225,34 +256,62 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
         </section>
       </div>
 
-      
-      <div className="db-grid db-g-half">
-        <section className="db-card">
+      <section className="db-grid db-g-summary" aria-label="Workforce metrics">
+        <article className="db-card">
+          <div className="db-card-head"><h2>Workforce status</h2></div>
+          <div className="db-card-body db-summary-body">
+            <div className="db-summary-total"><strong>{employees.length}</strong><span>total employees</span></div>
+            <StatusBreakdown total={employees.length} parts={[
+              {label:"Active",count:active,tone:"positive"},
+              {label:"On leave",count:onLeave,tone:"attention"},
+              {label:"Other statuses",count:otherStatuses,tone:"neutral"},
+            ]}/>
+          </div>
+        </article>
+        <article className="db-card">
+          <div className="db-card-head"><h2>Performance and KPIs</h2></div>
+          <div className="db-card-body db-summary-body">
+            <div className="db-score-bars">
+              {scoreBars.map(({label, score, context}, index)=><div className="db-score-bar" key={label}>
+                <div><span>{label}</span><b>{percent(score)}</b></div>
+                <div className="db-breakdown-track" aria-hidden="true"><span data-tone={index===0?"positive":"secondary"} style={{width: Math.max(0, score ?? 0) / scoreScale * 100 + "%"}}/></div>
+                <small>{context}</small>
+              </div>)}
+            </div>
+            <div className="db-score-scale"><span>0%</span><span>{scoreScale}%</span></div>
+          </div>
+        </article>
+        <article className="db-card">
+          <div className="db-card-head"><h2>Review completion</h2></div>
+          <div className="db-card-body db-summary-body">
+            <div className="db-summary-total"><strong>{percent(reviewCompletion)}</strong><span>finalized</span></div>
+            <StatusBreakdown total={reviews.length} parts={[
+              {label:"Finalized",count:finalized.length,tone:"positive"},
+              {label:"Pending",count:pending.length,tone:"attention"},
+            ]}/>
+          </div>
+        </article>
+      </section>
+
+      <section className="db-card db-section">
           <div className="db-card-head">
-            <div><h2>Department comparison</h2><p>{departments.length} departments · sorted by {metric.toLowerCase()}</p></div>
-            <div className="db-tabs">{(Object.keys(departmentKeys) as DepartmentMetric[]).map(k=><button key={k} className={metric===k?"db-on":""} onClick={()=>setMetric(k)}>{k}</button>)}</div>
+            <div><h2>Department comparison</h2><p>Staff and average scores, ordered by performance</p></div>
           </div>
           <div className="db-card-body">
-            <table className="db-dept">
-              <thead><tr><th>Department</th><th>Staff</th><th></th><th>Score</th></tr></thead>
-              <tbody>{departmentRows.map(d=><tr key={d.id}><td>{d.name}</td><td className="db-hc">{d.headcount}</td><td><div className="db-track"><i style={{width:((d[currentMetric]??0)/maximum*100)+"%"}}/></div></td><td className="db-score">{currentMetric==="headcount"?d.headcount:percent(d[currentMetric])}</td></tr>)}</tbody>
-            </table>
+            {departmentRows.length ? <table className="db-dept">
+              <thead><tr><th scope="col">Department</th><th scope="col">Staff</th>{scoreSeries.map(({key,label})=><th scope="col" key={key}>{key==="performance" ? <><span className="db-dept-label">{label}</span><abbr className="db-dept-short" title={label}>Perf.</abbr></> : label}</th>)}</tr></thead>
+              <tbody>{departmentRows.map(d=><tr key={d.id}>
+                <th scope="row">{d.name}</th><td>{d.headcount}</td>
+                {scoreSeries.map(({key,color})=><td className="db-dept-score" key={key}>
+                  <span>{percent(d[key])}</span>
+                  <div className="db-track" aria-hidden="true"><i style={{width:Math.max(0,d[key] ?? 0)/departmentScale*100+"%",background:color}}/></div>
+                </td>)}
+              </tr>)}</tbody>
+            </table> : <p>No departments in this selection.</p>}
           </div>
-        </section>
+      </section>
 
-        <section className="db-card">
-          <div className="db-card-head">
-            <div><h2>Review queue</h2><p>Evaluations awaiting action</p></div>
-            <button className="db-link" onClick={()=>navigate("reviews")}>View all {pending.length} →</button>
-          </div>
-          <div className="db-card-body">
-            <ul className="db-queue">{pending.slice(0,5).map(r=>{const e=model.byEmployee.get(r.employeeId);return <li key={r.id}><span className="db-av">{e?.avatar}</span><span><b>{e?.name||r.name}</b><small>{departments.find(d=>d.id===r.departmentId)?.name} · {data.designations.find(d=>d.id===e?.designationId)?.name}</small></span><span className="db-status db-s-mgr">{r.status}</span><time>{String(r.date).slice(5)}</time></li>})}</ul>{!pending.length&&<p>No reviews awaiting action.</p>}
-          </div>
-        </section>
-      </div>
-
-      
-      <section className="db-card" style={{marginBottom:20}}>
+      <section className="db-card db-section">
         <div className="db-card-head">
           <div><h2>Goal attainment</h2><p>Progress against assigned objectives and expectations</p></div>
         </div>
@@ -260,7 +319,18 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
           <div className="db-goals">
             {[["Avg. OKR completion",percent(mean(okrs.map(r=>r.completion))),okrs.length+" objectives"],["Exceeding expectations",distribution[0].count+distribution[1].count,"Rated employees"],["Meeting expectations",distribution[2].count,"Rated employees"],["Below expectations",distribution[3].count+distribution[4].count,"Rated employees"]].map(([label,value,note],i)=><div className="db-goal" key={label}><small><i style={{background:"var(--r"+[1,2,3,5][i]+")"}}/>{label}</small><strong>{value}</strong><span>{note}</span></div>)}</div></div></section>
 
-      
+      <OfficeActionQueue key={department} data={data} user={user} navigate={navigate} department={department}/>
+      <section className="db-card db-section">
+          <div className="db-card-head">
+            <div><h2>Review queue</h2><p>Evaluations awaiting action</p></div>
+            <button className="db-link" onClick={()=>navigate("reviews")}>View all {pending.length} →</button>
+          </div>
+          <div className="db-card-body">
+            <ul className="db-queue">{pending.slice(0,5).map(r=>{const e=model.byEmployee.get(r.employeeId);return <li key={r.id}><span className="db-av">{e?.avatar}</span><span><b>{e?.name||r.name}</b><small>{departments.find(d=>d.id===r.departmentId)?.name} · {data.designations.find(d=>d.id===e?.designationId)?.name}</small></span><span className="db-status db-s-mgr">{r.status}</span><time>{String(r.date).slice(5)}</time></li>})}</ul>{!pending.length&&<p>No reviews awaiting action.</p>}
+          </div>
+      </section>
+
+      <EmployeeScoreExplorer key={"scores-"+department} data={data} user={user} department={department}/>
       <section className="db-card">
         <div className="db-card-head">
           <div><h2>Performance workflow</h2><p>Who owns each stage of the cycle</p></div>
@@ -270,7 +340,6 @@ export default function Dashboard({data,navigate,user}:AnalyticsProps) {
           <ol className="db-flow">{responsibilities.map(r=><li key={r.role}><b>{r.role}</b><span>{r.work}</span><button className="db-link" onClick={()=>navigate(r.destination==="settings"&&!user.role.endsWith("Administrator")?"reviews":r.destination)}>Open →</button></li>)}</ol>
         </div>
       </section>
-      </details>
 
     </div>;
 }
